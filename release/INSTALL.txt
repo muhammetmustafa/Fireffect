@@ -1,26 +1,42 @@
-Fireffect 1.2.0 — personal package
-=================================
+Fireffect — personal signed install
+===================================
 
-File: fireffect-1.2.0.xpi
+Goal: a Mozilla-signed .xpi for your own use (unlisted — not on the public store).
 
-Install (temporary — easiest for personal use)
-----------------------------------------------
-1. Open Firefox → about:debugging#/runtime/this-firefox
-2. Click "Load Temporary Add-on…"
-3. Choose fireffect-1.2.0.xpi (or manifest.json inside a unzipped copy)
-4. Re-load after each Firefox restart
+A. Get AMO API credentials (one-time)
+-------------------------------------
+1. Sign in at https://addons.mozilla.org/developers/
+2. Open https://addons.mozilla.org/developers/addon/api/key/
+3. Generate a key and secret
+4. In the project folder, copy .env.example to .env
+5. Paste:
+     WEB_EXT_API_KEY=...
+     WEB_EXT_API_SECRET=...
 
-Install (permanent on this computer)
-------------------------------------
-Firefox normally blocks unsigned add-ons. For personal permanent install:
+B. Sign
+-------
+From D:\github\Fireffect:
 
-Option A — Firefox Developer Edition or Nightly
-  1. about:config → set xpinstall.signatures.required to false
-  2. Drag fireffect-1.2.0.xpi onto a Firefox window, or open the file from Firefox
+  npm install
+  .\sign.ps1
 
-Option B — Keep using temporary load from about:debugging (no config change)
+Or:
 
-After install
--------------
-1. Open Fireffect settings and add allowed sites (static or regex)
-2. Visit an allowed page — sound words get icons; hover to play
+  npx web-ext sign --channel=unlisted --amo-metadata .\amo-metadata.json
+
+The signed .xpi appears in the release\ folder (name like
+fireffect-1.2.0-an+fx.xpi).
+
+C. Install the signed XPI
+-------------------------
+1. Open the signed .xpi with Firefox (File → Open File…), or drag it onto a Firefox window
+2. Confirm the install
+
+Signed unlisted add-ons install on normal Firefox without flipping
+xpinstall.signatures.required.
+
+Notes
+-----
+- Extension id is fireffect@personal (permanent — do not change after first sign)
+- Unlisted = personal / private distribution, not searchable on AMO
+- Keep .env private; never commit it

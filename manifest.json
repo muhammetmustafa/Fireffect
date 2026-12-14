@@ -5,7 +5,7 @@
   "description": "On allowlisted sites, mark sound-effect words and play matching SFX on hover.",
   "browser_specific_settings": {
     "gecko": {
-      "id": "fireffect@local.dev",
+      "id": "fireffect@personal",
       "strict_min_version": "109.0"
     }
   },

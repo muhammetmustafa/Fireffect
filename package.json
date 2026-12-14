@@ -1,0 +1,31 @@
+{
+  "name": "fireffect",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Firefox extension — sound-effect words on allowlisted sites",
+  "scripts": {
+    "build": "web-ext build --overwrite-dest",
+    "sign": "web-ext sign --channel=unlisted --amo-metadata ./amo-metadata.json",
+    "lint": "web-ext lint"
+  },
+  "devDependencies": {
+    "web-ext": "^8.4.0"
+  },
+  "webExt": {
+    "sourceDir": ".",
+    "artifactsDir": "release",
+    "ignoreFiles": [
+      "package.json",
+      "package-lock.json",
+      "node_modules/**",
+      "release/**",
+      "test-page.html",
+      "README.md",
+      ".gitignore",
+      "amo-metadata.json",
+      "sign.ps1",
+      ".env",
+      ".env.*"
+    ]
+  }
+}

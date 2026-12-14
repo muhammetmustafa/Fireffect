@@ -55,14 +55,22 @@ Fireffect/
 - `scripting` — inject the content script only when a page matches
 - `host_permissions` (`http://*/*`, `https://*/*`) — required so you can allowlist any site; the allowlist is still the real gate
 
-## Package for distribution
+## Personal signed build (unlisted)
+
+Mozilla-signed for your own Firefox installs — not listed on the public store.
+
+1. Create API keys: https://addons.mozilla.org/developers/addon/api/key/
+2. Copy `.env.example` → `.env` and paste `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET`
+3. Run:
 
 ```bash
-npm install -g web-ext
-web-ext build
+npm install
+.\sign.ps1
 ```
 
-For AMO submission, change `browser_specific_settings.gecko.id` in `manifest.json` to your own ID.
+Signed `.xpi` lands in `release/`. Install by opening that file in Firefox.
+
+Extension id: `fireffect@personal` (do not change after the first successful sign).
 
 ## Notes
 
