@@ -6,12 +6,21 @@ On allowed pages it:
 
 1. Scans for sound-effect words (`ring`, `ding`, `ouchh`, `boom`, …)
 2. Marks each match with a sound icon
-3. Plays a matching synthesized SFX when you hover the word
+3. Plays a matching SFX when you hover the word (from configured sound sources)
 
 Addresses can be:
 
 - **Static** — host (`example.com`), host + path (`example.com/docs`), or URL prefix (`https://example.com/app`)
 - **Regex** — full JavaScript regular expression tested against the page URL
+
+Sound sources (Settings) can be:
+
+- **Freesound** — search and stream Creative Commons previews from [freesound.org](https://freesound.org/) (default, no API key required)
+- **URL template** — any `https://…/{word}.mp3`-style audio endpoint
+- **JSON map** — map specific words to audio URLs (inline or remote)
+- **Built-in synthesizer** — offline Web Audio fallback
+
+Sources are tried in priority order; the popup can pin a preferred source.
 
 ## Load in Firefox (temporary)
 
@@ -31,9 +40,11 @@ Fireffect/
 ├── manifest.json
 ├── background.js              # Allowlist gate + script injection
 ├── shared/
-│   └── sites.js               # Static / regex matching helpers
+│   ├── sites.js               # Static / regex matching helpers
+│   ├── sound-sources.js       # Sound source schema + validation
+│   └── sound-resolver.js      # Background Freesound / remote audio fetch
 ├── options/
-│   ├── options.html           # Settings: add/remove sites
+│   ├── options.html           # Settings: sites + sound sources
 │   ├── options.css
 │   └── options.js
 ├── popup/
@@ -41,7 +52,7 @@ Fireffect/
 │   ├── popup.css
 │   └── popup.js
 ├── content/
-│   ├── sound-engine.js        # Web Audio SFX for matched words
+│   ├── sound-engine.js        # Playback (remote audio + Web Audio synth)
 │   ├── scanner.js             # Finds words, marks them, plays on hover
 │   ├── content.js             # Visual effects + wiring
 │   └── content.css

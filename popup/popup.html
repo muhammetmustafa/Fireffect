@@ -28,6 +28,13 @@
       </section>
 
       <section id="controls-panel" hidden>
+        <label class="field" for="sound-source">
+          <span class="label">Sound source</span>
+          <select id="sound-source" name="soundSource">
+            <option value="auto">Auto (priority order)</option>
+          </select>
+        </label>
+
         <label class="field" for="effect">
           <span class="label">Effect</span>
           <select id="effect" name="effect">
@@ -62,11 +69,12 @@
       </section>
 
       <p class="footer-link">
-        <button id="open-settings" type="button" class="link-btn">Manage sites</button>
+        <button id="open-settings" type="button" class="link-btn">Manage sites &amp; sound sources</button>
       </p>
     </main>
 
     <script src="../shared/sites.js"></script>
+    <script src="../shared/sound-sources.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

@@ -11,12 +11,211 @@
       <header class="header">
         <h1 class="brand">Fireffect</h1>
         <p class="tagline">
-          Effects only run on sites you add here. Use a static address or a regular expression.
+          Configure sound-effect sources and manage sites where Fireffect runs.
         </p>
       </header>
 
+      <section class="panel" aria-labelledby="sources-heading">
+        <div class="list-header">
+          <div>
+            <h2 id="sources-heading" class="section-title">Sound effect sources</h2>
+            <p class="section-subtitle">
+              Enabled sources are tried from top to bottom. If one cannot match a word, Fireffect falls back to the next.
+            </p>
+          </div>
+          <span id="source-count" class="count">0</span>
+        </div>
+
+        <div class="test-bar">
+          <label class="field grow" for="test-word">
+            <span class="label">Test word</span>
+            <input
+              id="test-word"
+              type="text"
+              value="ring"
+              list="test-word-suggestions"
+              placeholder="ring, boom, meow…"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <datalist id="test-word-suggestions">
+              <option value="ring"></option>
+              <option value="ding"></option>
+              <option value="boom"></option>
+              <option value="whoosh"></option>
+              <option value="splash"></option>
+              <option value="ouch"></option>
+              <option value="boing"></option>
+              <option value="meow"></option>
+              <option value="honk"></option>
+              <option value="clap"></option>
+              <option value="crunch"></option>
+              <option value="sizzle"></option>
+            </datalist>
+          </label>
+          <button id="test-chain-btn" type="button" class="btn ghost test-btn">
+            Test active sources
+          </button>
+        </div>
+
+        <p id="test-status" class="status" hidden></p>
+
+        <ul id="source-list" class="source-list"></ul>
+        <p id="source-empty-state" class="empty">
+          No sound sources configured. Add one below.
+        </p>
+      </section>
+
+      <section class="panel" aria-labelledby="source-form-heading">
+        <h2 id="source-form-heading" class="section-title">Add sound source</h2>
+
+        <form id="source-form" class="source-form">
+          <div class="form-row">
+            <label class="field" for="source-type">
+              <span class="label">Source type</span>
+              <select id="source-type" name="sourceType">
+                <option value="freesound">Freesound (freesound.org)</option>
+                <option value="url-template">Custom URL template</option>
+                <option value="json-map">Custom JSON sound map</option>
+              </select>
+            </label>
+
+            <label class="field grow" for="source-name">
+              <span class="label">Display name</span>
+              <input
+                id="source-name"
+                name="sourceName"
+                type="text"
+                placeholder="Freesound (freesound.org)"
+                autocomplete="off"
+                required
+              />
+            </label>
+          </div>
+
+          <div id="config-freesound" class="config-group">
+            <div class="form-row">
+              <label class="field" for="fs-sort">
+                <span class="label">Sort order</span>
+                <select id="fs-sort">
+                  <option value="relevance">Relevance (best match)</option>
+                  <option value="downloads">Most downloaded</option>
+                  <option value="rating">Highest rated</option>
+                </select>
+              </label>
+
+              <label class="field small" for="fs-max-duration">
+                <span class="label">Max duration (s)</span>
+                <input id="fs-max-duration" type="number" min="0.5" max="15" step="0.5" value="3.5" />
+              </label>
+
+              <label class="field grow" for="fs-query-suffix">
+                <span class="label">Extra keyword (optional)</span>
+                <input
+                  id="fs-query-suffix"
+                  type="text"
+                  placeholder="e.g. sfx, cartoon, retro"
+                  autocomplete="off"
+                />
+              </label>
+            </div>
+
+            <div class="form-row">
+              <label class="field grow" for="fs-api-key">
+                <span class="label">Freesound API key (optional)</span>
+                <input
+                  id="fs-api-key"
+                  type="password"
+                  placeholder="Leave blank to use Freesound public search automatically"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </label>
+            </div>
+
+            <p class="hint">
+              Works out of the box with <code>https://freesound.org/</code> public search previews.
+              If you have a Freesound API v2 key, paste it above to use the official JSON API instead.
+            </p>
+          </div>
+
+          <div id="config-url-template" class="config-group" hidden>
+            <div class="form-row">
+              <label class="field grow" for="tpl-url">
+                <span class="label">Audio URL template</span>
+                <input
+                  id="tpl-url"
+                  type="text"
+                  placeholder="https://example.com/sfx/{word}.mp3"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </label>
+
+              <label class="field small" for="tpl-max-duration">
+                <span class="label">Max duration (s)</span>
+                <input id="tpl-max-duration" type="number" min="0.5" max="15" step="0.5" value="5" />
+              </label>
+            </div>
+
+            <p class="hint">
+              Use placeholders <code>{word}</code> (exact matched word), <code>{query}</code> (normalized word, e.g. ouchh → ouch), or <code>{sound}</code> (internal sound id).
+            </p>
+          </div>
+
+          <div id="config-json-map" class="config-group" hidden>
+            <div class="form-row">
+              <label class="field" for="map-mode">
+                <span class="label">Map mode</span>
+                <select id="map-mode">
+                  <option value="inline">Inline JSON</option>
+                  <option value="url">Remote JSON URL</option>
+                </select>
+              </label>
+
+              <label id="map-url-field" class="field grow" for="map-url" hidden>
+                <span class="label">JSON manifest URL</span>
+                <input
+                  id="map-url"
+                  type="text"
+                  placeholder="https://example.com/sounds.json"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </label>
+
+              <label class="field small" for="map-max-duration">
+                <span class="label">Max duration (s)</span>
+                <input id="map-max-duration" type="number" min="0.5" max="15" step="0.5" value="5" />
+              </label>
+            </div>
+
+            <label id="map-json-field" class="field" for="map-json">
+              <span class="label">Word → audio URL JSON</span>
+              <textarea
+                id="map-json"
+                rows="4"
+                placeholder='{"ring": "https://example.com/ring.mp3", "laser": "https://example.com/laser.ogg"}'
+                spellcheck="false"
+              ></textarea>
+            </label>
+
+            <p class="hint">
+              Words listed in a JSON map are also scanned and highlighted on allowed pages.
+            </p>
+          </div>
+
+          <div class="form-actions">
+            <button id="source-submit-btn" type="submit" class="btn primary">Add source</button>
+            <button id="source-cancel-btn" type="button" class="btn ghost" hidden>Cancel</button>
+          </div>
+
+          <p id="source-error" class="error" hidden></p>
+        </form>
+      </section>
+
       <section class="panel" aria-labelledby="add-heading">
-        <h2 id="add-heading" class="section-title">Add site</h2>
+        <h2 id="add-heading" class="section-title">Add allowed site</h2>
 
         <form id="add-form" class="add-form">
           <label class="field" for="site-type">
@@ -43,10 +242,7 @@
           <button type="submit" class="btn primary add-btn">Add</button>
         </form>
 
-        <p id="form-hint" class="hint">
-          Static examples: <code>example.com</code>, <code>example.com/docs</code>,
-          <code>https://example.com/app</code>
-        </p>
+        <p id="form-hint" class="hint"></p>
         <p id="form-error" class="error" hidden></p>
       </section>
 
@@ -61,6 +257,8 @@
     </div>
 
     <script src="../shared/sites.js"></script>
+    <script src="../shared/sound-sources.js"></script>
+    <script src="../content/sound-engine.js"></script>
     <script src="options.js"></script>
   </body>
 </html>

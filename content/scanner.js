@@ -8,6 +8,7 @@
   }
   globalThis.__fireffectScannerInitialized = true;
 
+  const SVG_NS = "http://www.w3.org/2000/svg";
   const MARK_CLASS = "fireffect-sfx";
   const SKIP_TAGS = new Set([
     "SCRIPT",
@@ -23,14 +24,11 @@
     "MATH",
     "HEAD",
     "TITLE",
-    "TEXTAREA",
     "BUTTON",
   ]);
 
-  const ICON_SVG =
-    '<svg class="fireffect-sfx-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">' +
-    '<path fill="currentColor" d="M2.5 6.5v3h2.2L8 12.5V3.5L4.7 6.5H2.5zm7.1-1.2a3.2 3.2 0 0 1 0 5.4l.9 1a4.5 4.5 0 0 0 0-7.4l-.9 1zm1.7-2.1a5.8 5.8 0 0 1 0 9.6l.95.95a7.2 7.2 0 0 0 0-11.5l-.95.95z"/>' +
-    "</svg>";
+  const ICON_PATH =
+    "M2.5 6.5v3h2.2L8 12.5V3.5L4.7 6.5H2.5zm7.1-1.2a3.2 3.2 0 0 1 0 5.4l.9 1a4.5 4.5 0 0 0 0-7.4l-.9 1zm1.7-2.1a5.8 5.8 0 0 1 0 9.6l.95.95a7.2 7.2 0 0 0 0-11.5l-.95.95z";
 
   let wordPattern = null;
   let scanQueued = false;
@@ -43,6 +41,10 @@
     return wordPattern;
   }
 
+  function rebuildPattern() {
+    wordPattern = null;
+  }
+
   function shouldSkipElement(el) {
     if (!el || el.nodeType !== Node.ELEMENT_NODE) return true;
     if (SKIP_TAGS.has(el.tagName)) return true;
@@ -52,6 +54,20 @@
     return false;
   }
 
+  function createIconSvg() {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "fireffect-sfx-icon");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("fill", "currentColor");
+    path.setAttribute("d", ICON_PATH);
+    svg.appendChild(path);
+    return svg;
+  }
+
   function createMark(matchedText) {
     const soundId = globalThis.FireffectSoundEngine.resolveSoundId(matchedText);
     const wrap = document.createElement("span");
@@ -59,11 +75,15 @@
     wrap.dataset.fireffectSound = matchedText.toLowerCase();
     wrap.dataset.fireffectSoundId = soundId || "";
     wrap.title = `Hover to play: ${matchedText}`;
-    wrap.innerHTML = `${ICON_SVG}<span class="fireffect-sfx-text"></span>`;
-    wrap.querySelector(".fireffect-sfx-text").textContent = matchedText;
+
+    const textSpan = document.createElement("span");
+    textSpan.className = "fireffect-sfx-text";
+    textSpan.textContent = matchedText;
+
+    wrap.append(createIconSvg(), textSpan);
 
     wrap.addEventListener("pointerenter", () => {
-      globalThis.FireffectSoundEngine?.play(matchedText);
+      globalThis.FireffectSoundEngine?.play(matchedText, wrap);
     });
 
     return wrap;
@@ -120,7 +140,7 @@
   }
 
   function scanDocument() {
-    if (!globalThis.FireffectSoundEngine) return;
+    if (!globalThis.FireffectSoundEngine || !document.body) return;
     walk(document.body);
   }
 
@@ -131,6 +151,23 @@
       scanQueued = false;
       scanDocument();
     });
+  }
+
+  function applyExtraWords(extraWords) {
+    globalThis.FireffectSoundEngine?.setExtraWords(extraWords);
+    rebuildPattern();
+    queueScan();
+  }
+
+  async function syncSoundConfig() {
+    try {
+      const config = await browser.runtime.sendMessage({ type: "get-sound-config" });
+      if (Array.isArray(config?.extraWords) && config.extraWords.length > 0) {
+        applyExtraWords(config.extraWords);
+      }
+    } catch {
+      // Background context unavailable.
+    }
   }
 
   function startObserver() {
@@ -173,8 +210,12 @@
     }
     scanDocument();
     startObserver();
+    syncSoundConfig();
   }
 
   init();
-  globalThis.FireffectScanner = { rescan: queueScan };
+  globalThis.FireffectScanner = {
+    rescan: queueScan,
+    applyExtraWords,
+  };
 })();

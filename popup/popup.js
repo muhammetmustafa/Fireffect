@@ -2,6 +2,7 @@
  * Popup UI — only enables effects on allowlisted sites.
  */
 
+const soundSourceSelect = document.getElementById("sound-source");
 const effectSelect = document.getElementById("effect");
 const intensityInput = document.getElementById("intensity");
 const intensityValue = document.getElementById("intensity-value");
@@ -13,7 +14,7 @@ const addCurrentBtn = document.getElementById("add-current");
 const openSettingsBtn = document.getElementById("open-settings");
 const openSettingsBlockedBtn = document.getElementById("open-settings-blocked");
 
-const DEFAULTS = { effect: "none", intensity: 50 };
+const DEFAULTS = { effect: "none", intensity: 50, preferredSourceId: "auto" };
 
 let activeTab = null;
 let currentAllowed = false;
@@ -22,13 +23,44 @@ function readForm() {
   return {
     effect: effectSelect.value,
     intensity: Number(intensityInput.value),
+    preferredSourceId: soundSourceSelect.value || "auto",
   };
 }
 
-function writeForm(settings) {
+function populateSoundSources(soundSources, preferredSourceId) {
+  const normalized = FireffectSoundSources.normalizeSources(soundSources);
+  soundSourceSelect.replaceChildren();
+
+  const autoOpt = document.createElement("option");
+  autoOpt.value = "auto";
+  const primaryEnabled = normalized.find((s) => s.enabled !== false);
+  autoOpt.textContent = primaryEnabled
+    ? `Auto (${primaryEnabled.name})`
+    : "Auto (priority order)";
+  soundSourceSelect.appendChild(autoOpt);
+
+  for (const src of normalized) {
+    const opt = document.createElement("option");
+    opt.value = src.id;
+    opt.textContent = src.enabled === false ? `${src.name} (disabled)` : src.name;
+    soundSourceSelect.appendChild(opt);
+  }
+
+  const valid =
+    preferredSourceId &&
+    (preferredSourceId === "auto" || normalized.some((s) => s.id === preferredSourceId));
+  soundSourceSelect.value = valid ? preferredSourceId : "auto";
+}
+
+function writeForm(settings, soundSources) {
   effectSelect.value = settings.effect ?? DEFAULTS.effect;
   intensityInput.value = String(settings.intensity ?? DEFAULTS.intensity);
   intensityValue.textContent = intensityInput.value;
+  if (soundSources) {
+    populateSoundSources(soundSources, settings.preferredSourceId ?? DEFAULTS.preferredSourceId);
+  } else {
+    soundSourceSelect.value = settings.preferredSourceId ?? DEFAULTS.preferredSourceId;
+  }
 }
 
 function setAllowedUi(allowed, canQuickAdd) {
@@ -75,6 +107,10 @@ function openSettings() {
 
 intensityInput.addEventListener("input", () => {
   intensityValue.textContent = intensityInput.value;
+});
+
+soundSourceSelect.addEventListener("change", async () => {
+  await saveAndApply(readForm());
 });
 
 applyBtn.addEventListener("click", async () => {
@@ -127,6 +163,6 @@ addCurrentBtn.addEventListener("click", async () => {
   const url = activeTab?.url || "";
   const check = await browser.runtime.sendMessage({ type: "check-url", url });
 
-  writeForm(check?.settings || DEFAULTS);
+  writeForm(check?.settings || DEFAULTS, check?.soundSources);
   setAllowedUi(Boolean(check?.allowed), canQuickAddUrl(url));
 })();

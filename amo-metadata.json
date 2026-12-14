@@ -1,7 +1,7 @@
 {
   "version": {
     "release_notes": {
-      "en-US": "Updated extension icon (flame + sound waves)."
+      "en-US": "Add pluggable sound-effect sources with Freesound (freesound.org) support, custom URL templates, JSON sound maps, priority ordering, and popup source selection. Built-in synthesizer remains as offline fallback."
     }
   }
 }

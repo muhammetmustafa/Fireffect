@@ -16,6 +16,19 @@
   background: color-mix(in srgb, #ff6b2c 28%, transparent);
 }
 
+.fireffect-sfx-loading .fireffect-sfx-icon {
+  animation: fireffect-pulse 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes fireffect-pulse {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .fireffect-sfx-icon {
   display: inline-block;
   width: 0.95em;

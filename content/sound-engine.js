@@ -1,5 +1,5 @@
 /**
- * Synthesized hover SFX for onomatopoeia words (Web Audio API).
+ * Multi-source hover SFX playback engine (external audio + Web Audio synthesizer).
  */
 (() => {
   if (globalThis.FireffectSoundEngine) return;
@@ -7,6 +7,14 @@
   /** @type {AudioContext | null} */
   let audioCtx = null;
   let lastPlayAt = 0;
+  let playRequestId = 0;
+  /** @type {{ source: AudioBufferSourceNode, gain: GainNode } | null} */
+  let activeExternal = null;
+
+  /** @type {Map<string, { kind: "audio" | "synth", buffer?: AudioBuffer, result: any }>} */
+  const wordCache = new Map();
+  /** @type {string[]} */
+  let extraWords = [];
 
   const WORD_TO_SOUND = {
     ring: "bell-hi",
@@ -235,15 +243,27 @@
     return WORD_TO_SOUND[String(word || "").toLowerCase()] || null;
   }
 
-  async function play(word) {
+  function stopActiveExternal(ctx) {
+    if (!activeExternal) return;
+    const { source, gain } = activeExternal;
+    activeExternal = null;
+    try {
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+      source.stop(now + 0.07);
+    } catch {
+      // Source may have already ended.
+    }
+  }
+
+  async function playSynth(word) {
     const soundId = resolveSoundId(word);
     if (!soundId || !PLAYERS[soundId]) return false;
 
-    const now = performance.now();
-    if (now - lastPlayAt < 80) return false;
-    lastPlayAt = now;
-
     const ctx = await ensureRunning();
+    stopActiveExternal(ctx);
     const master = ctx.createGain();
     master.gain.value = 0.9;
     master.connect(ctx.destination);
@@ -251,8 +271,179 @@
     return true;
   }
 
+  async function decodeBase64Audio(ctx, base64) {
+    const binary = atob(base64);
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return ctx.decodeAudioData(bytes.buffer.slice(0));
+  }
+
+  async function playAudioBuffer(buffer, maxDuration = 5) {
+    const ctx = await ensureRunning();
+    stopActiveExternal(ctx);
+
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+
+    const gain = ctx.createGain();
+    const start = ctx.currentTime + 0.01;
+    const cap = Math.min(buffer.duration, Math.max(0.5, Number(maxDuration) || 5));
+
+    gain.gain.setValueAtTime(0.85, start);
+    if (buffer.duration > cap) {
+      const fadeStart = Math.max(start, start + cap - 0.08);
+      gain.gain.setValueAtTime(0.85, fadeStart);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + cap);
+    }
+
+    source.connect(gain);
+    gain.connect(ctx.destination);
+
+    const handle = { source, gain };
+    activeExternal = handle;
+    source.onended = () => {
+      if (activeExternal === handle) {
+        activeExternal = null;
+      }
+    };
+
+    source.start(start, 0, cap + 0.02);
+    return true;
+  }
+
+  async function playResolved(result) {
+    if (!result || !result.ok) {
+      return { ok: false, error: result?.error || "No sound to play." };
+    }
+
+    if (result.kind === "synth") {
+      const played = await playSynth(result.word || result.soundId);
+      return played ? { ok: true, result } : { ok: false, error: "Built-in synth could not play word." };
+    }
+
+    if (result.kind === "audio" && result.audioBase64) {
+      try {
+        const ctx = await ensureRunning();
+        const buffer = await decodeBase64Audio(ctx, result.audioBase64);
+        await playAudioBuffer(buffer, result.maxDuration);
+        return { ok: true, result, buffer };
+      } catch {
+        return { ok: false, error: "Browser could not decode the returned audio file." };
+      }
+    }
+
+    return { ok: false, error: "Unsupported sound payload." };
+  }
+
+  function updateElementTitle(element, matchedText, result) {
+    if (!element || !result) return;
+    if (result.kind === "audio" && result.title) {
+      const by = result.author ? ` by ${result.author}` : "";
+      const from = result.sourceName ? ` (${result.sourceName})` : "";
+      element.title = `${matchedText} — "${result.title}"${by}${from}`;
+    } else if (result.kind === "synth") {
+      element.title = `${matchedText} — Built-in Synthesizer`;
+    }
+  }
+
+  async function play(word, element = null) {
+    const cleanWord = String(word || "").trim().toLowerCase();
+    if (!cleanWord) return false;
+
+    const now = performance.now();
+    if (now - lastPlayAt < 80) return false;
+    lastPlayAt = now;
+
+    const reqId = ++playRequestId;
+
+    const cached = wordCache.get(cleanWord);
+    if (cached) {
+      updateElementTitle(element, word, cached.result);
+      if (cached.kind === "audio" && cached.buffer) {
+        return playAudioBuffer(cached.buffer, cached.result?.maxDuration);
+      }
+      return playSynth(cleanWord);
+    }
+
+    if (typeof browser === "undefined" || !browser.runtime?.sendMessage) {
+      return playSynth(cleanWord);
+    }
+
+    element?.classList?.add("fireffect-sfx-loading");
+    try {
+      const result = await browser.runtime.sendMessage({
+        type: "resolve-sound",
+        word: cleanWord,
+      });
+
+      if (!result?.ok) {
+        return false;
+      }
+
+      if (result.kind === "synth") {
+        wordCache.set(cleanWord, { kind: "synth", result });
+        updateElementTitle(element, word, result);
+        if (reqId === playRequestId) {
+          return playSynth(cleanWord);
+        }
+        return true;
+      }
+
+      if (result.kind === "audio" && result.audioBase64) {
+        const ctx = await ensureRunning();
+        let buffer;
+        try {
+          buffer = await decodeBase64Audio(ctx, result.audioBase64);
+        } catch {
+          // Decoding failed; fall back to built-in synth if word has one.
+          return playSynth(cleanWord);
+        }
+        wordCache.set(cleanWord, { kind: "audio", buffer, result });
+        updateElementTitle(element, word, result);
+        if (reqId === playRequestId) {
+          return playAudioBuffer(buffer, result.maxDuration);
+        }
+        return true;
+      }
+
+      return false;
+    } catch {
+      return playSynth(cleanWord);
+    } finally {
+      element?.classList?.remove("fireffect-sfx-loading");
+    }
+  }
+
+  function setExtraWords(words) {
+    if (!Array.isArray(words)) {
+      extraWords = [];
+      return;
+    }
+    const clean = new Set();
+    for (const w of words) {
+      const s = String(w || "").trim().toLowerCase();
+      if (s && /^[a-z0-9][a-z0-9_-]*$/i.test(s)) {
+        clean.add(s);
+      }
+    }
+    extraWords = Array.from(clean);
+  }
+
+  function clearCache() {
+    wordCache.clear();
+  }
+
+  function getAllWords() {
+    const combined = new Set([...WORDS, ...extraWords]);
+    return Array.from(combined).sort((a, b) => b.length - a.length);
+  }
+
   function buildWordPattern() {
-    const escaped = WORDS.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const allWords = getAllWords();
+    const escaped = allWords.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
     return new RegExp(`\\b(${escaped.join("|")})\\b`, "gi");
   }
 
@@ -261,6 +452,11 @@
     WORD_TO_SOUND,
     resolveSoundId,
     play,
+    playSynth,
+    playResolved,
+    setExtraWords,
+    clearCache,
+    getAllWords,
     buildWordPattern,
   };
 })();

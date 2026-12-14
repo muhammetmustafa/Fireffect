@@ -78,6 +78,10 @@
       if (message.type === "rescan-sounds") {
         globalThis.FireffectScanner?.rescan();
       }
+      if (message.type === "sources-updated") {
+        globalThis.FireffectSoundEngine?.clearCache();
+        globalThis.FireffectScanner?.applyExtraWords(message.extraWords || []);
+      }
     });
   }
 

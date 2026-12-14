@@ -1,20 +1,24 @@
 /**
- * Background script — allowlist gate, settings, and content-script injection.
+ * Background script — allowlist gate, settings, sound sources, and content-script injection.
  */
 
 const DEFAULT_SETTINGS = {
   effect: "none",
   intensity: 50,
+  preferredSourceId: "auto",
 };
 
 const DEFAULT_SITES = [];
 
 async function getState() {
-  const result = await browser.storage.local.get(["settings", "sites"]);
-  return {
-    settings: result.settings || DEFAULT_SETTINGS,
-    sites: Array.isArray(result.sites) ? result.sites : DEFAULT_SITES,
+  const result = await browser.storage.local.get(["settings", "sites", "soundSources"]);
+  const settings = {
+    ...DEFAULT_SETTINGS,
+    ...(result.settings || {}),
   };
+  const sites = Array.isArray(result.sites) ? result.sites : DEFAULT_SITES;
+  const soundSources = FireffectSoundSources.normalizeSources(result.soundSources);
+  return { settings, sites, soundSources };
 }
 
 function isInjectableUrl(url) {
@@ -54,6 +58,22 @@ async function applyToTab(tabId, settings) {
   }
 }
 
+async function broadcastSourcesUpdated(soundSources) {
+  const extraWords = await FireffectSoundResolver.collectExtraWords(soundSources);
+  const tabs = await browser.tabs.query({});
+  for (const tab of tabs) {
+    if (tab.id == null) continue;
+    try {
+      await browser.tabs.sendMessage(tab.id, {
+        type: "sources-updated",
+        extraWords,
+      });
+    } catch {
+      // Tab does not have the content script injected.
+    }
+  }
+}
+
 async function activateTabIfAllowed(tabId, url) {
   if (!isInjectableUrl(url)) return { allowed: false };
 
@@ -72,10 +92,19 @@ async function activateTabIfAllowed(tabId, url) {
 }
 
 browser.runtime.onInstalled.addListener(async () => {
-  const result = await browser.storage.local.get(["settings", "sites"]);
+  const result = await browser.storage.local.get(["settings", "sites", "soundSources"]);
   const patch = {};
-  if (!result.settings) patch.settings = DEFAULT_SETTINGS;
-  if (!Array.isArray(result.sites)) patch.sites = DEFAULT_SITES;
+  if (!result.settings) {
+    patch.settings = DEFAULT_SETTINGS;
+  } else if (result.settings.preferredSourceId === undefined) {
+    patch.settings = { ...DEFAULT_SETTINGS, ...result.settings };
+  }
+  if (!Array.isArray(result.sites)) {
+    patch.sites = DEFAULT_SITES;
+  }
+  if (!Array.isArray(result.soundSources) || result.soundSources.length === 0) {
+    patch.soundSources = FireffectSoundSources.createDefaultSources();
+  }
   if (Object.keys(patch).length) {
     await browser.storage.local.set(patch);
   }
@@ -89,11 +118,24 @@ browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 });
 
 browser.storage.onChanged.addListener(async (changes, areaName) => {
-  if (areaName !== "local" || !changes.sites) return;
-  const tabs = await browser.tabs.query({});
-  for (const tab of tabs) {
-    if (tab.id != null && tab.url) {
-      activateTabIfAllowed(tab.id, tab.url);
+  if (areaName !== "local") return;
+
+  if (changes.sites) {
+    const tabs = await browser.tabs.query({});
+    for (const tab of tabs) {
+      if (tab.id != null && tab.url) {
+        activateTabIfAllowed(tab.id, tab.url);
+      }
+    }
+  }
+
+  if (changes.soundSources || changes.settings) {
+    const prevPref = changes.settings?.oldValue?.preferredSourceId;
+    const nextPref = changes.settings?.newValue?.preferredSourceId;
+    if (changes.soundSources || prevPref !== nextPref) {
+      FireffectSoundResolver.clearCache();
+      const { soundSources } = await getState();
+      await broadcastSourcesUpdated(soundSources);
     }
   }
 });
@@ -110,8 +152,14 @@ browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
 
   if (message.type === "save-settings") {
-    browser.storage.local.set({ settings: message.settings }).then(async () => {
-      sendResponse({ ok: true });
+    getState().then(async (state) => {
+      const nextSettings = {
+        ...DEFAULT_SETTINGS,
+        ...state.settings,
+        ...(message.settings || {}),
+      };
+      await browser.storage.local.set({ settings: nextSettings });
+      sendResponse({ ok: true, settings: nextSettings });
       if (message.tabId && message.url) {
         await activateTabIfAllowed(message.tabId, message.url);
       }
@@ -131,10 +179,67 @@ browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
 
+  if (message.type === "get-sound-sources") {
+    getState().then((state) =>
+      sendResponse({
+        soundSources: state.soundSources,
+        preferredSourceId: state.settings.preferredSourceId || "auto",
+      })
+    );
+    return true;
+  }
+
+  if (message.type === "save-sound-sources") {
+    const normalized = FireffectSoundSources.normalizeSources(message.soundSources);
+    getState().then(async (state) => {
+      const patch = { soundSources: normalized };
+      const pref = state.settings.preferredSourceId || "auto";
+      if (pref !== "auto" && !normalized.some((s) => s.id === pref)) {
+        patch.settings = { ...state.settings, preferredSourceId: "auto" };
+      }
+      await browser.storage.local.set(patch);
+      FireffectSoundResolver.clearCache();
+      sendResponse({ ok: true, soundSources: normalized });
+    });
+    return true;
+  }
+
+  if (message.type === "get-sound-config") {
+    getState().then(async (state) => {
+      const extraWords = await FireffectSoundResolver.collectExtraWords(state.soundSources);
+      sendResponse({
+        extraWords,
+        preferredSourceId: state.settings.preferredSourceId || "auto",
+      });
+    });
+    return true;
+  }
+
+  if (message.type === "resolve-sound") {
+    getState().then(async (state) => {
+      const result = await FireffectSoundResolver.resolveSound(
+        message.word,
+        state.soundSources,
+        {
+          preferredSourceId: state.settings.preferredSourceId || "auto",
+          onlySourceId: message.sourceId || null,
+          bypassCache: Boolean(message.bypassCache),
+        }
+      );
+      sendResponse(result);
+    });
+    return true;
+  }
+
   if (message.type === "check-url") {
     getState().then((state) => {
       const allowed = FireffectSites.urlAllowed(message.url, state.sites);
-      sendResponse({ allowed, settings: state.settings, sites: state.sites });
+      sendResponse({
+        allowed,
+        settings: state.settings,
+        sites: state.sites,
+        soundSources: state.soundSources,
+      });
     });
     return true;
   }
