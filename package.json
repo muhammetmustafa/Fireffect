@@ -1,6 +1,6 @@
 {
   "name": "fireffect",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Firefox extension — sound-effect words on allowlisted sites",
   "scripts": {
@@ -25,7 +25,8 @@
       "amo-metadata.json",
       "sign.ps1",
       ".env",
-      ".env.*"
+      ".env.*",
+      "icons/icon-source.png"
     ]
   }
 }
