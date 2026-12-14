@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Fireffect",
+  "version": "1.2.0",
+  "description": "On allowlisted sites, mark sound-effect words and play matching SFX on hover.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "fireffect@local.dev",
+      "strict_min_version": "109.0"
+    }
+  },
+  "icons": {
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Fireffect",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "48": "icons/icon-48.png",
+      "96": "icons/icon-96.png"
+    }
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "scripts": ["shared/sites.js", "background.js"]
+  },
+  "permissions": ["storage", "tabs", "scripting"],
+  "host_permissions": ["http://*/*", "https://*/*"]
+}

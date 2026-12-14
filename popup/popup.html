@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fireffect</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <h1 class="brand">Fireffect</h1>
+      <p class="tagline">Page effects in one click</p>
+    </header>
+
+    <main class="main">
+      <section id="blocked-panel" class="blocked" hidden>
+        <p class="blocked-text">
+          This site is not in your allowlist. Add it in Settings to use Fireffect here.
+        </p>
+        <div class="actions stacked">
+          <button id="add-current" type="button" class="btn primary" hidden>
+            Add this site
+          </button>
+          <button id="open-settings-blocked" type="button" class="btn ghost">
+            Open settings
+          </button>
+        </div>
+      </section>
+
+      <section id="controls-panel" hidden>
+        <label class="field" for="effect">
+          <span class="label">Effect</span>
+          <select id="effect" name="effect">
+            <option value="none">None</option>
+            <option value="grayscale">Grayscale</option>
+            <option value="sepia">Sepia</option>
+            <option value="blur">Blur</option>
+            <option value="contrast">Contrast</option>
+            <option value="invert">Invert</option>
+          </select>
+        </label>
+
+        <label class="field" for="intensity">
+          <span class="label">
+            Intensity
+            <span id="intensity-value" class="value">50</span>
+          </span>
+          <input
+            id="intensity"
+            type="range"
+            min="0"
+            max="100"
+            value="50"
+            step="1"
+          />
+        </label>
+
+        <div class="actions">
+          <button id="apply" type="button" class="btn primary">Apply</button>
+          <button id="reset" type="button" class="btn ghost">Reset</button>
+        </div>
+      </section>
+
+      <p class="footer-link">
+        <button id="open-settings" type="button" class="link-btn">Manage sites</button>
+      </p>
+    </main>
+
+    <script src="../shared/sites.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

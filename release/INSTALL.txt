@@ -1,0 +1,26 @@
+Fireffect 1.2.0 — personal package
+=================================
+
+File: fireffect-1.2.0.xpi
+
+Install (temporary — easiest for personal use)
+----------------------------------------------
+1. Open Firefox → about:debugging#/runtime/this-firefox
+2. Click "Load Temporary Add-on…"
+3. Choose fireffect-1.2.0.xpi (or manifest.json inside a unzipped copy)
+4. Re-load after each Firefox restart
+
+Install (permanent on this computer)
+------------------------------------
+Firefox normally blocks unsigned add-ons. For personal permanent install:
+
+Option A — Firefox Developer Edition or Nightly
+  1. about:config → set xpinstall.signatures.required to false
+  2. Drag fireffect-1.2.0.xpi onto a Firefox window, or open the file from Firefox
+
+Option B — Keep using temporary load from about:debugging (no config change)
+
+After install
+-------------
+1. Open Fireffect settings and add allowed sites (static or regex)
+2. Visit an allowed page — sound words get icons; hover to play
