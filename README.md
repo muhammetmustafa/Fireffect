@@ -7,6 +7,7 @@ On allowed pages it:
 1. Scans for sound-effect words (`ring`, `ding`, `ouchh`, `boom`, …)
 2. Marks each match with a sound icon
 3. Plays a matching SFX when you hover the word (from configured sound sources)
+4. Finds prices (`1000usd`, `$1,234.56`, `1.234,56 €`, `¥3.5万`, `five hundred dollars`, `$10-20`, …) and shows them converted to your currency
 
 Addresses can be:
 
@@ -21,6 +22,15 @@ Sound sources (Settings) can be:
 - **Built-in synthesizer** — offline Web Audio fallback
 
 Sources are tried in priority order; the popup can pin a preferred source.
+
+## Currency conversion
+
+Pick the target currency, and whether the result goes before or after the price, in **Settings → Currency conversion**.
+
+- Rates are daily and need no API key: [fawazahmed0/currency-api](https://github.com/fawazahmed0/exchange-api), with [ExchangeRate-API](https://www.exchangerate-api.com) as backup. They are cached for 12 hours; page content is never sent anywhere.
+- Shared symbols (`$`, `¥`, `kr`, `Rs`, …) are resolved from the currency the page declares, then the site's country domain, then the page language. Otherwise `$` is USD, `¥` is JPY and `kr` is SEK. Hover a converted amount to see what was assumed.
+- Bare "pounds" is ignored because it is usually a weight.
+- Written forms live in `MARKERS` in `shared/currencies.js`. Run `npm test` after changing them.
 
 ## Load in Firefox (temporary)
 
@@ -42,11 +52,15 @@ Fireffect/
 ├── shared/
 │   ├── sites.js               # Static / regex matching helpers
 │   ├── sound-sources.js       # Sound source schema + validation
-│   └── sound-resolver.js      # Background Freesound / remote audio fetch
+│   ├── sound-resolver.js      # Background Freesound / remote audio fetch
+│   ├── currencies.js          # Currency codes, symbols, names, formatting
+│   ├── money-parser.js        # Finds amounts in text
+│   └── currency-rates.js      # Background exchange-rate fetch + cache
 ├── options/
 │   ├── options.html           # Settings: sites + sound sources
 │   ├── options.css
-│   └── options.js
+│   ├── options.js
+│   └── currency-options.js
 ├── popup/
 │   ├── popup.html
 │   ├── popup.css
@@ -54,6 +68,7 @@ Fireffect/
 ├── content/
 │   ├── sound-engine.js        # Playback (remote audio + Web Audio synth)
 │   ├── scanner.js             # Finds words, marks them, plays on hover
+│   ├── money-scanner.js       # Adds converted amounts next to prices
 │   ├── content.js             # Visual effects + wiring
 │   └── content.css
 └── icons/

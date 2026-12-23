@@ -43,3 +43,24 @@
   font: inherit;
   color: inherit;
 }
+
+.fireffect-money {
+  display: inline;
+  white-space: nowrap;
+  color: inherit;
+  font-size: 0.9em;
+  border-radius: 0.25em;
+  background: color-mix(in srgb, #2ca86b 18%, transparent);
+  cursor: help;
+}
+
+/* The badge text carries a space on the side facing the price. */
+.fireffect-money-after {
+  margin-left: 0.3em;
+  padding-right: 0.25em;
+}
+
+.fireffect-money-before {
+  margin-right: 0.3em;
+  padding-left: 0.25em;
+}

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Fireffect",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "On allowlisted sites, mark sound-effect words and play matching SFX on hover.",
   "browser_specific_settings": {
     "gecko": {
@@ -31,6 +31,8 @@
       "shared/sites.js",
       "shared/sound-sources.js",
       "shared/sound-resolver.js",
+      "shared/currencies.js",
+      "shared/currency-rates.js",
       "background.js"
     ]
   },

@@ -1,7 +1,7 @@
 {
   "version": {
     "release_notes": {
-      "en-US": "Add pluggable sound-effect sources with Freesound (freesound.org) support, custom URL templates, JSON sound maps, priority ordering, and popup source selection. Built-in synthesizer remains as offline fallback."
+      "en-US": "Add currency conversion: prices on allowed sites are detected in many formats and shown converted to a target currency chosen in Settings, before or after the original price. Uses free daily exchange rates; page content is never sent anywhere."
     }
   }
 }

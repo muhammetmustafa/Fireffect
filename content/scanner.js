@@ -50,7 +50,7 @@
     if (SKIP_TAGS.has(el.tagName)) return true;
     if (el.classList?.contains(MARK_CLASS)) return true;
     if (el.isContentEditable) return true;
-    if (el.closest?.(`.${MARK_CLASS}`)) return true;
+    if (el.closest?.(`.${MARK_CLASS}, .fireffect-money`)) return true;
     return false;
   }
 

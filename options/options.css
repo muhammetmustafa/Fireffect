@@ -251,6 +251,22 @@ button:focus-visible {
   color: var(--text);
 }
 
+.hint a {
+  color: var(--accent-hover);
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  cursor: pointer;
+}
+
+.check-row .source-toggle {
+  margin: 0;
+}
+
 .error {
   margin: 10px 0 0;
   padding: 8px 10px;

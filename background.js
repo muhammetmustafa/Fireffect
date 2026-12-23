@@ -38,6 +38,9 @@ async function ensureContentScript(tabId) {
       "content/sound-engine.js",
       "content/scanner.js",
       "content/content.js",
+      "shared/currencies.js",
+      "shared/money-parser.js",
+      "content/money-scanner.js",
     ],
   });
   await browser.scripting.insertCSS({
@@ -55,6 +58,29 @@ async function applyToTab(tabId, settings) {
     });
   } catch {
     // Content script not ready yet.
+  }
+}
+
+async function getCurrencySettings() {
+  const result = await browser.storage.local.get("currencySettings");
+  return FireffectCurrencies.normalizeSettings(result.currencySettings);
+}
+
+/** Settings plus exchange rates; rates are not fetched while the feature is off. */
+async function getCurrencyConfig({ force = false } = {}) {
+  const settings = await getCurrencySettings();
+  if (!settings.enabled && !force) return { settings, rates: null };
+  const { rates, date, source, error } = await FireffectCurrencyRates.getRates({ force });
+  return { settings, rates, date, source, error };
+}
+
+async function broadcastCurrencyUpdated() {
+  const tabs = await browser.tabs.query({});
+  for (const tab of tabs) {
+    if (tab.id == null) continue;
+    browser.tabs.sendMessage(tab.id, { type: "currency-updated" }).catch(() => {
+      // Tab does not have the content script injected.
+    });
   }
 }
 
@@ -127,6 +153,10 @@ browser.storage.onChanged.addListener(async (changes, areaName) => {
         activateTabIfAllowed(tab.id, tab.url);
       }
     }
+  }
+
+  if (changes.currencySettings) {
+    broadcastCurrencyUpdated();
   }
 
   if (changes.soundSources || changes.settings) {
@@ -227,6 +257,27 @@ browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         }
       );
       sendResponse(result);
+    });
+    return true;
+  }
+
+  if (message.type === "get-currency-config") {
+    getCurrencyConfig().then(sendResponse);
+    return true;
+  }
+
+  if (message.type === "save-currency-settings") {
+    const currencySettings = FireffectCurrencies.normalizeSettings(message.settings);
+    browser.storage.local.set({ currencySettings }).then(() => {
+      sendResponse({ ok: true, settings: currencySettings });
+    });
+    return true;
+  }
+
+  if (message.type === "refresh-currency-rates") {
+    getCurrencyConfig({ force: true }).then((config) => {
+      sendResponse(config);
+      if (!config.error) broadcastCurrencyUpdated();
     });
     return true;
   }

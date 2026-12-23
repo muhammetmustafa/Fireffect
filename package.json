@@ -1,12 +1,13 @@
 {
   "name": "fireffect",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "Firefox extension — sound-effect words on allowlisted sites",
   "scripts": {
     "build": "web-ext build --overwrite-dest",
     "sign": "web-ext sign --channel=unlisted --amo-metadata ./amo-metadata.json",
-    "lint": "web-ext lint"
+    "lint": "web-ext lint",
+    "test": "node --test tests/money-parser.test.js"
   },
   "devDependencies": {
     "web-ext": "^8.4.0"
@@ -19,6 +20,7 @@
       "package-lock.json",
       "node_modules/**",
       "release/**",
+      "tests/**",
       "test-page.html",
       "README.md",
       ".gitignore",

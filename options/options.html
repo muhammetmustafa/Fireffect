@@ -11,7 +11,7 @@
       <header class="header">
         <h1 class="brand">Fireffect</h1>
         <p class="tagline">
-          Configure sound-effect sources and manage sites where Fireffect runs.
+          Configure sound effects and currency conversion, and manage sites where Fireffect runs.
         </p>
       </header>
 
@@ -214,6 +214,57 @@
         </form>
       </section>
 
+      <section class="panel" aria-labelledby="currency-heading">
+        <h2 id="currency-heading" class="section-title">Currency conversion</h2>
+        <p class="section-subtitle">
+          Finds prices on allowed sites and shows the converted amount next to them.
+        </p>
+
+        <label class="check-row" for="currency-enabled">
+          <input id="currency-enabled" type="checkbox" class="source-toggle" />
+          <span>Convert prices on allowed sites</span>
+        </label>
+
+        <div class="form-row">
+          <label class="field grow" for="currency-target">
+            <span class="label">Target currency</span>
+            <select id="currency-target"></select>
+          </label>
+
+          <label class="field" for="currency-position">
+            <span class="label">Show converted amount</span>
+            <select id="currency-position">
+              <option value="after">After the price</option>
+              <option value="before">Before the price</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="test-bar">
+          <label class="field grow" for="currency-test">
+            <span class="label">Try it</span>
+            <input
+              id="currency-test"
+              type="text"
+              value="1000usd, 1000$, 1,000,000rmb"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <button id="currency-refresh" type="button" class="btn ghost test-btn">Refresh rates</button>
+        </div>
+
+        <p id="currency-preview" class="status" aria-live="polite"></p>
+        <p id="currency-status" class="hint"></p>
+        <p class="hint">
+          Free daily rates from
+          <a href="https://github.com/fawazahmed0/exchange-api" target="_blank" rel="noopener">fawazahmed0/currency-api</a>,
+          with <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a> as backup.
+          A plain <code>$</code>, <code>¥</code> or <code>kr</code> is read using the site's country, otherwise as USD, JPY or SEK.
+          Hover a converted amount to see which currency was assumed.
+        </p>
+      </section>
+
       <section class="panel" aria-labelledby="add-heading">
         <h2 id="add-heading" class="section-title">Add allowed site</h2>
 
@@ -259,6 +310,9 @@
     <script src="../shared/sites.js"></script>
     <script src="../shared/sound-sources.js"></script>
     <script src="../content/sound-engine.js"></script>
+    <script src="../shared/currencies.js"></script>
+    <script src="../shared/money-parser.js"></script>
     <script src="options.js"></script>
+    <script src="currency-options.js"></script>
   </body>
 </html>
