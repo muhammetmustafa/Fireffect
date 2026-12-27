@@ -1,5 +1,5 @@
 /**
- * Finds sound-effect words in page text, marks them, and plays SFX on hover.
+ * Finds sound-effect words in page text, keeps only sound uses, marks them, and plays SFX on hover.
  */
 (() => {
   if (globalThis.__fireffectScannerInitialized) {
@@ -25,6 +25,38 @@
     "HEAD",
     "TITLE",
     "BUTTON",
+  ]);
+
+  const BLOCK_TAGS = new Set([
+    "P",
+    "LI",
+    "TD",
+    "TH",
+    "H1",
+    "H2",
+    "H3",
+    "H4",
+    "H5",
+    "H6",
+    "BLOCKQUOTE",
+    "FIGCAPTION",
+    "DD",
+    "DT",
+    "DIV",
+    "SECTION",
+    "ARTICLE",
+    "MAIN",
+    "ASIDE",
+    "HEADER",
+    "FOOTER",
+    "NAV",
+    "BODY",
+    "FIGURE",
+    "DETAILS",
+    "SUMMARY",
+    "LABEL",
+    "LEGEND",
+    "CAPTION",
   ]);
 
   const ICON_PATH =
@@ -89,6 +121,37 @@
     return wrap;
   }
 
+  function contextBlock(textNode) {
+    let el = textNode.parentElement;
+    while (el && el !== document.body && !BLOCK_TAGS.has(el.tagName)) {
+      el = el.parentElement;
+    }
+    return el || textNode.parentElement;
+  }
+
+  /** Block text plus the offset of this text node, so split markup still has context. */
+  function contextForNode(textNode) {
+    const block = contextBlock(textNode);
+    const fallback = { text: textNode.nodeValue || "", start: 0 };
+    if (!block) return fallback;
+
+    let start = 0;
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node === textNode) {
+        return { text: block.textContent || "", start };
+      }
+      start += node.nodeValue.length;
+    }
+    return fallback;
+  }
+
+  function isSoundMatch(matchedText, context) {
+    if (!globalThis.FireffectSoundSense) return true;
+    return globalThis.FireffectSoundSense.isSoundUse(matchedText, context.text, context.start);
+  }
+
   function processTextNode(textNode) {
     const pattern = getPattern();
     if (!pattern) return;
@@ -100,12 +163,19 @@
     const parent = textNode.parentNode;
     if (!parent || shouldSkipElement(parent)) return;
 
+    const context = contextForNode(textNode);
     const frag = document.createDocumentFragment();
     let lastIndex = 0;
     let match;
     let found = false;
 
     while ((match = pattern.exec(text)) !== null) {
+      const useSound = isSoundMatch(match[0], {
+        text: context.text,
+        start: context.start + match.index,
+      });
+      if (!useSound) continue;
+
       found = true;
       if (match.index > lastIndex) {
         frag.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));

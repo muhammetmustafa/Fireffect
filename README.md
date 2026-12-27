@@ -5,9 +5,10 @@ A Manifest V3 Firefox extension that runs **only on websites you manually allowl
 On allowed pages it:
 
 1. Scans for sound-effect words (`ring`, `ding`, `ouchh`, `boom`, …)
-2. Marks each match with a sound icon
-3. Plays a matching SFX when you hover the word (from configured sound sources)
-4. Finds prices (`1000usd`, `$1,234.56`, `1.234,56 €`, `¥3.5万`, `five hundred dollars`, `$10-20`, …) and shows them converted to your currency
+2. Keeps a match only when the surrounding sentence uses it as a sound (`storage ring` stays unmarked)
+3. Marks each sound match with a sound icon
+4. Plays a matching SFX when you hover the word (from configured sound sources)
+5. Finds prices (`1000usd`, `$1,234.56`, `1.234,56 €`, `¥3.5万`, `five hundred dollars`, `$10-20`, …) and shows them converted to your currency
 
 Addresses can be:
 
@@ -32,6 +33,10 @@ Pick the target currency, and whether the result goes before or after the price,
 - Bare "pounds" is ignored because it is usually a weight.
 - Written forms live in `MARKERS` in `shared/currencies.js`. Run `npm test` after changing them.
 
+## Sound-word sense
+
+Ambiguous words such as `ring`, `click`, and `pop` are checked offline in `shared/sound-sense.js`. The classifier tokenizes the surrounding block, tags part of speech, and keeps the match only for a sound reading. Page text is never sent anywhere. Run `npm test` after changing the sense rules.
+
 ## Load in Firefox (temporary)
 
 1. Open `about:debugging#/runtime/this-firefox`
@@ -53,6 +58,7 @@ Fireffect/
 │   ├── sites.js               # Static / regex matching helpers
 │   ├── sound-sources.js       # Sound source schema + validation
 │   ├── sound-resolver.js      # Background Freesound / remote audio fetch
+│   ├── sound-sense.js         # Offline NLP: keep sound uses, skip object uses
 │   ├── currencies.js          # Currency codes, symbols, names, formatting
 │   ├── money-parser.js        # Finds amounts in text
 │   └── currency-rates.js      # Background exchange-rate fetch + cache
@@ -67,7 +73,7 @@ Fireffect/
 │   └── popup.js
 ├── content/
 │   ├── sound-engine.js        # Playback (remote audio + Web Audio synth)
-│   ├── scanner.js             # Finds words, marks them, plays on hover
+│   ├── scanner.js             # Finds sound uses, marks them, plays on hover
 │   ├── money-scanner.js       # Adds converted amounts next to prices
 │   ├── content.js             # Visual effects + wiring
 │   └── content.css

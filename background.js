@@ -35,6 +35,7 @@ async function ensureContentScript(tabId) {
   await browser.scripting.executeScript({
     target: { tabId },
     files: [
+      "shared/sound-sense.js",
       "content/sound-engine.js",
       "content/scanner.js",
       "content/content.js",

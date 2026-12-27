@@ -7,7 +7,7 @@
     "build": "web-ext build --overwrite-dest",
     "sign": "web-ext sign --channel=unlisted --amo-metadata ./amo-metadata.json",
     "lint": "web-ext lint",
-    "test": "node --test tests/money-parser.test.js"
+    "test": "node --test tests/money-parser.test.js tests/sound-sense.test.js"
   },
   "devDependencies": {
     "web-ext": "^8.4.0"
