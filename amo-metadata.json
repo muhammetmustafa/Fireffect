@@ -1,7 +1,7 @@
 {
   "version": {
     "release_notes": {
-      "en-US": "Add currency conversion: prices on allowed sites are detected in many formats and shown converted to a target currency chosen in Settings, before or after the original price. Uses free daily exchange rates; page content is never sent anywhere."
+      "en-US": "Sound-effect words are checked in context before they are marked. Uses such as storage ring, wedding ring, and click here stay unmarked; real sound uses still get a speaker icon. Classification runs offline; page content is never sent anywhere."
     }
   }
 }
