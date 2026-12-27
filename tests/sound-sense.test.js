@@ -59,6 +59,19 @@ test("hearing an object does not turn it into a sound", () => {
   assert.equal(kept("I heard a loud ring in the hall."), "ring");
 });
 
+test("a ring of radiance is a shape, not a sound", () => {
+  const text =
+    "It formed a ring of blue radiance that expanded outward from the center, spreading with shocking speed.";
+  assert.equal(isSoundUse("ring", text), false);
+  assert.equal(kept(text), "");
+  assert.equal(kept("A ring of fire circled the stage."), "");
+  assert.equal(kept("It formed a ring around the stone."), "");
+});
+
+test("the ring of a bell stays a sound", () => {
+  assert.equal(kept("I heard the ring of the doorbell."), "ring");
+});
+
 test("same block can mix object and sound uses", () => {
   const text = "The storage ring is loud when the alarm goes ring.";
   const matches = findSoundMatches(text, WORDS);

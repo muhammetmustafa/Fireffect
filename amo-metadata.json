@@ -1,7 +1,7 @@
 {
   "version": {
     "release_notes": {
-      "en-US": "Sound-effect words are checked in context before they are marked. Uses such as storage ring, wedding ring, and click here stay unmarked; real sound uses still get a speaker icon. Classification runs offline; page content is never sent anywhere."
+      "en-US": "Ring is no longer marked when it means a circular shape, such as a ring of blue radiance or a formed ring. The ring of a doorbell or phone still plays as a sound."
     }
   }
 }

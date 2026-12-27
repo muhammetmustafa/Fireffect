@@ -109,8 +109,9 @@
   };
 
   const RING_OBJECT_CUE = setOf(
-    "wedding marriage jewel jewelry jewellery diamond finger fiance fiancé engagement boxing wrestle wrestling collider accelerator storage saturn piston napkin wore wear worn"
+    "wedding marriage jewel jewelry jewellery diamond finger fiance fiancé engagement boxing wrestle wrestling collider accelerator storage saturn piston napkin wore wear worn radiance light fire glow halo smoke keys stone"
   );
+  const RING_FORM_VERB = setOf("form forms formed forming draw draws drew drawing drawn");
   const RING_SOUND_CUE = setOf(
     "phone telephone doorbell bell alarm heard hear rang loud tone call incoming ringtone"
   );
@@ -271,6 +272,27 @@
     return false;
   }
 
+  /** Words after "ring of", used to tell a circle of light from a bell's ring. */
+  function ofPhraseWords(tokens, hitIndex) {
+    const next = neighbor(tokens, hitIndex, 1);
+    if (!next.token || next.token.lower !== "of") return null;
+    const words = [];
+    for (let i = next.index + 1; i < tokens.length; i += 1) {
+      if (isPunct(tokens[i]) && /[.!?,;:]/.test(tokens[i].raw)) break;
+      if (!isWord(tokens[i])) continue;
+      if (tokens[i].pos === "VERB" && words.length > 0) break;
+      words.push(tokens[i].lower);
+    }
+    return words;
+  }
+
+  function ringOfSoundSource(tokens, hitIndex) {
+    const words = ofPhraseWords(tokens, hitIndex);
+    if (!words) return false;
+    const sources = SOUND_SOURCE.ring;
+    return words.some((w) => sources.has(w));
+  }
+
   function hasLocalSoundEvidence(lemma, hit, tokens, hitIndex, bounds) {
     const prev = neighbor(tokens, hitIndex, -1).token;
     const next = neighbor(tokens, hitIndex, 1).token;
@@ -286,6 +308,7 @@
     }
     if (nearby.some((w) => SOUND_NOUN.has(w))) return true;
     if (prev && lemma === "ring" && RING_SOUND_CUE.has(prev.lower)) return true;
+    if (lemma === "ring" && ringOfSoundSource(tokens, hitIndex)) return true;
     if (hit.pos === "VERB") return true;
     return false;
   }
@@ -302,6 +325,13 @@
     if (lemma === "ring" && prev && prev.lower === "of") {
       const before = neighbor(tokens, neighbor(tokens, hitIndex, -1).index, -1).token;
       if (before && (before.lower === "ring" || RING_OBJECT_CUE.has(before.lower))) return true;
+    }
+    if (lemma === "ring" && ofPhraseWords(tokens, hitIndex) && !ringOfSoundSource(tokens, hitIndex)) {
+      return true;
+    }
+    if (lemma === "ring" && prev && prev.pos === "DET") {
+      const beforeDet = neighbor(tokens, neighbor(tokens, hitIndex, -1).index, -1).token;
+      if (beforeDet && RING_FORM_VERB.has(beforeDet.lower)) return true;
     }
     if (lemma === "splash" && next && next.lower === "of") return true;
     if (lemma === "click" && prev && (prev.lower === "right" || prev.lower === "left" || prev.lower === "double")) {
