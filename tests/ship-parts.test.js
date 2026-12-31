@@ -58,3 +58,21 @@ test("every listed part has offline geometry focus", () => {
     assert.ok(mesh.parts.length > 0);
   }
 });
+
+test("highlight blink colors are unused on the ship model", () => {
+  const reserved = [
+    [1.0, 0.0, 0.78],
+    [0.18, 1.0, 0.22],
+  ];
+  const ship = buildShip();
+  for (const mesh of ship.meshes) {
+    for (const blink of reserved) {
+      const distance = Math.hypot(
+        mesh.color[0] - blink[0],
+        mesh.color[1] - blink[1],
+        mesh.color[2] - blink[2]
+      );
+      assert.ok(distance > 0.35, `mesh color ${mesh.color} is too close to blink ${blink}`);
+    }
+  }
+});

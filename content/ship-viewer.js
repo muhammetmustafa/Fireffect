@@ -6,7 +6,10 @@
   if (globalThis.FireffectShipViewer) return;
 
   const HOST_ID = "fireffect-ship-viewer-host";
-  const HIGHLIGHT = [1.0, 0.84, 0.18];
+  // Reserved blink colors: unused by every ship mesh.
+  const BLINK_A = [1.0, 0.0, 0.78];
+  const BLINK_B = [0.18, 1.0, 0.22];
+  const BLINK_MS = 280;
   const MUTED = 0.62;
   const INTERIOR = new Set(["cargohold", "engineroom", "lowerdeck", "orlop", "galley", "bulkhead"]);
   const HULLISH = new Set(["hull", "freeboard", "bilge", "maindeck", "weatherdeck", "waterline"]);
@@ -28,11 +31,12 @@
     uniform vec3 uColor;
     uniform vec3 uLight;
     uniform float uAlpha;
+    uniform float uFlat;
     varying vec3 vNormal;
     void main() {
       vec3 n = normalize(vNormal);
       float lambert = max(dot(n, normalize(uLight)), 0.0);
-      float light = 0.32 + lambert * 0.68;
+      float light = mix(0.32 + lambert * 0.68, 1.0, uFlat);
       gl_FragColor = vec4(uColor * light, uAlpha);
     }
   `;
@@ -145,9 +149,21 @@
       uColor: gl.getUniformLocation(program, "uColor"),
       uLight: gl.getUniformLocation(program, "uLight"),
       uAlpha: gl.getUniformLocation(program, "uAlpha"),
+      uFlat: gl.getUniformLocation(program, "uFlat"),
     };
 
     const ship = globalThis.FireffectShipMeshes.buildShip();
+    const LOOK_AT = [0, 1.05, 0.15];
+    const EYE = [10.4, 5.0, 11.6];
+    const VIEW_DIR = (() => {
+      const v = [EYE[0] - LOOK_AT[0], EYE[1] - LOOK_AT[1], EYE[2] - LOOK_AT[2]];
+      const len = Math.hypot(v[0], v[1], v[2]) || 1;
+      return [v[0] / len, v[1] / len, v[2] / len];
+    })();
+    const FULL_DIST = Math.hypot(EYE[0] - LOOK_AT[0], EYE[1] - LOOK_AT[1], EYE[2] - LOOK_AT[2]);
+    const CLOSE_DIST = 3.4;
+    let distance = FULL_DIST;
+    let look = LOOK_AT.slice();
     const gpu = ship.meshes.map((mesh) => {
       const pos = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, pos);
@@ -174,20 +190,62 @@
       gl.viewport(0, 0, canvas.width, canvas.height);
     }
 
-    function draw(partId, angle) {
+    function blinkColor(now) {
+      return Math.floor(now / BLINK_MS) % 2 === 0 ? BLINK_A : BLINK_B;
+    }
+
+    function rotateYPoint(point, angle) {
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      return [c * point[0] + s * point[2], point[1], -s * point[0] + c * point[2]];
+    }
+
+    function partApproach(partId, angle) {
+      const focus = ship.focus[partId];
+      if (!focus) return 0;
+      const rotated = rotateYPoint([focus.x, focus.y, focus.z], angle);
+      const offset = [rotated[0] - LOOK_AT[0], rotated[1] - LOOK_AT[1], rotated[2] - LOOK_AT[2]];
+      const toCam = [EYE[0] - LOOK_AT[0], EYE[1] - LOOK_AT[1], EYE[2] - LOOK_AT[2]];
+      const camLen = Math.hypot(toCam[0], toCam[1], toCam[2]) || 1;
+      const toward = (offset[0] * toCam[0] + offset[1] * toCam[1] + offset[2] * toCam[2]) / camLen;
+      const reach = Math.max(0.7, Math.hypot(focus.x, focus.z) * 0.55);
+      return Math.max(0, Math.min(1, toward / reach));
+    }
+
+    function draw(partId, angle, now) {
       resize();
       gl.clearColor(0.07, 0.1, 0.14, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.useProgram(program);
 
+      const approach = partApproach(partId, angle);
+      const targetDistance = FULL_DIST + (CLOSE_DIST - FULL_DIST) * approach;
+      distance += (targetDistance - distance) * 0.08;
+
+      const focus = ship.focus[partId];
+      const rotated = focus ? rotateYPoint([focus.x, focus.y, focus.z], angle) : LOOK_AT;
+      const pan = Math.max(0, Math.min(1, (FULL_DIST - distance) / (FULL_DIST - CLOSE_DIST)));
+      const targetLook = [
+        LOOK_AT[0] + (rotated[0] - LOOK_AT[0]) * pan,
+        LOOK_AT[1] + (rotated[1] - LOOK_AT[1]) * pan,
+        LOOK_AT[2] + (rotated[2] - LOOK_AT[2]) * pan,
+      ];
+      look[0] += (targetLook[0] - look[0]) * 0.1;
+      look[1] += (targetLook[1] - look[1]) * 0.1;
+      look[2] += (targetLook[2] - look[2]) * 0.1;
+
       const aspect = canvas.width / canvas.height;
-      const proj = mat4Perspective((36 * Math.PI) / 180, aspect, 0.1, 40);
-      const focus = ship.focus[partId] || { x: 0, y: 0.35, z: 0 };
-      const eye = [6.8, 3.3, 7.6];
-      const view = mat4LookAt(eye, [focus.x * 0.45, focus.y * 0.4 + 0.15, focus.z * 0.45], [0, 1, 0]);
+      const proj = mat4Perspective((34 * Math.PI) / 180, aspect, 0.1, 50);
+      const eye = [
+        look[0] + VIEW_DIR[0] * distance,
+        look[1] + VIEW_DIR[1] * distance,
+        look[2] + VIEW_DIR[2] * distance,
+      ];
+      const view = mat4LookAt(eye, look, [0, 1, 0]);
       const model = mat4RotateY(angle);
       const mvp = mat4Multiply(proj, mat4Multiply(view, model));
       const interior = INTERIOR.has(partId);
+      const highlight = blinkColor(now);
 
       gl.uniformMatrix4fv(loc.uMVP, false, mvp);
       gl.uniformMatrix4fv(loc.uModel, false, model);
@@ -198,13 +256,14 @@
       const drawItem = (item, highlighted) => {
         const hullish = item.mesh.parts.some((id) => HULLISH.has(id));
         const color = highlighted
-          ? HIGHLIGHT
+          ? highlight
           : item.mesh.color.map((channel) => channel * MUTED + 0.1);
         const alpha = interior && hullish && !highlighted ? 0.28 : 1;
         if (highlighted) gl.disable(gl.DEPTH_TEST);
         else gl.enable(gl.DEPTH_TEST);
         gl.uniform3f(loc.uColor, color[0], color[1], color[2]);
         gl.uniform1f(loc.uAlpha, alpha);
+        gl.uniform1f(loc.uFlat, highlighted ? 1 : 0);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, item.pos);
         gl.enableVertexAttribArray(loc.aPos);
@@ -257,7 +316,7 @@
     function tick() {
       if (!running) return;
       angle += 0.01;
-      if (renderer) renderer.draw(current, angle);
+      if (renderer) renderer.draw(current, angle, performance.now());
       else {
         const ctx = canvas.getContext("2d");
         if (ctx) {
@@ -309,7 +368,7 @@
         .card {
           position: fixed;
           z-index: 2147483646;
-          width: 336px;
+          width: 464px;
           padding: 12px;
           border-radius: 14px;
           background: #121a22;
@@ -327,8 +386,8 @@
         }
         canvas {
           display: block;
-          width: 312px;
-          height: 211px;
+          width: 440px;
+          height: 310px;
           border-radius: 10px;
           background: #0c1218;
         }
@@ -344,7 +403,7 @@
         }
       </style>
       <div class="card" role="tooltip">
-        <canvas width="312" height="211"></canvas>
+        <canvas width="440" height="310"></canvas>
         <p class="name"></p>
         <p class="desc"></p>
       </div>
@@ -359,8 +418,8 @@
 
   function place(anchor) {
     const rect = anchor.getBoundingClientRect();
-    const width = 336;
-    const height = 300;
+    const width = 488;
+    const height = 420;
     let left = rect.left + rect.width / 2 - width / 2;
     let top = rect.bottom + 8;
     left = Math.max(8, Math.min(left, window.innerWidth - width - 8));

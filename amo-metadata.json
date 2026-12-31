@@ -1,7 +1,7 @@
 {
   "version": {
     "release_notes": {
-      "en-US": "Ship parts such as foredeck and crow's nest are highlighted on allowed pages. Hover a match to see an offline 3D view of that part."
+      "en-US": "Ship-part hover previews now blink the matching part, keep the ship in frame, and move in close so the part is easy to inspect."
     }
   }
 }

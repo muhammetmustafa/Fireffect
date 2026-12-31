@@ -221,13 +221,30 @@
     meshes.push(transom);
     noteFocus(focus, ["transom"], 0, -0.15, stern.z);
 
-    const prow = emptyMesh(NAVY, ["prow", "hull"]);
+    const prow = emptyMesh(NAVY, ["prow"]);
+    const prowStart = STATIONS.length - 3;
+    for (let s = prowStart; s < STATIONS.length - 1; s++) {
+      const a = STATIONS[s];
+      const b = STATIONS[s + 1];
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < bands; i++) {
+          const t0 = i / bands;
+          const t1 = (i + 1) / bands;
+          const p00 = hullPoint(a, side, t0);
+          const p10 = hullPoint(b, side, t0);
+          const p11 = hullPoint(b, side, t1);
+          const p01 = hullPoint(a, side, t1);
+          if (side < 0) addQuad(prow, p00, p01, p11, p10);
+          else addQuad(prow, p00, p10, p11, p01);
+        }
+      }
+    }
     const bow = STATIONS[STATIONS.length - 1];
     const prev = STATIONS[STATIONS.length - 2];
     addTri(prow, [0, bow.deck, bow.z], hullPoint(prev, -1, 1), hullPoint(prev, 1, 1));
     addTri(prow, [0, bow.keel, bow.z], hullPoint(prev, 1, 0), hullPoint(prev, -1, 0));
     meshes.push(prow);
-    noteFocus(focus, ["prow"], 0, 0.1, 3.9);
+    noteFocus(focus, ["prow"], 0, 0.05, 3.5);
 
     const water = emptyMesh([0.35, 0.72, 0.86], ["waterline"]);
     for (let s = 0; s < STATIONS.length - 1; s++) {

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Fireffect",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "On allowlisted sites, mark sound-effect words, convert prices, and preview ship parts in 3D.",
   "browser_specific_settings": {
     "gecko": {

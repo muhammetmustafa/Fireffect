@@ -39,7 +39,7 @@ Pick the target currency, and whether the result goes before or after the price,
 Pick this on or off in **Settings → Ship part visualisation**.
 
 - Matching uses a built-in glossary in `shared/ship-parts.js`. Page text is never sent anywhere.
-- Hover a highlighted word to see a 3D view of that part on a stylized ship. Geometry is generated locally in `shared/ship-meshes.js`; no model files or network requests are used.
+- Hover a highlighted word to see a 3D view of that part on a stylized ship. The matching part blinks between two reserved colors that are not used anywhere else on the model. Geometry is generated locally in `shared/ship-meshes.js`; no model files or network requests are used.
 - Everyday senses of ambiguous words (`take a bow`, `hold the door`, `the boom echoed`) are left unmarked. Distinctive nautical terms and phrases are marked.
 - Run `npm test` after changing the glossary or meshes.
 
