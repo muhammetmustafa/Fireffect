@@ -9,6 +9,7 @@ On allowed pages it:
 3. Marks each sound match with a sound icon
 4. Plays a matching SFX when you hover the word (from configured sound sources)
 5. Finds prices (`1000usd`, `$1,234.56`, `1.234,56 €`, `¥3.5万`, `five hundred dollars`, `$10-20`, …) and shows them converted to your currency
+6. Finds ship parts and sections (`foredeck`, `poop deck`, `crow's nest`, …), highlights them, and shows an offline 3D view on hover
 
 Addresses can be:
 
@@ -33,6 +34,15 @@ Pick the target currency, and whether the result goes before or after the price,
 - Bare "pounds" is ignored because it is usually a weight.
 - Written forms live in `MARKERS` in `shared/currencies.js`. Run `npm test` after changing them.
 
+## Ship part visualisation
+
+Pick this on or off in **Settings → Ship part visualisation**.
+
+- Matching uses a built-in glossary in `shared/ship-parts.js`. Page text is never sent anywhere.
+- Hover a highlighted word to see a 3D view of that part on a stylized ship. Geometry is generated locally in `shared/ship-meshes.js`; no model files or network requests are used.
+- Everyday senses of ambiguous words (`take a bow`, `hold the door`, `the boom echoed`) are left unmarked. Distinctive nautical terms and phrases are marked.
+- Run `npm test` after changing the glossary or meshes.
+
 ## Sound-word sense
 
 Ambiguous words such as `ring`, `click`, and `pop` are checked offline in `shared/sound-sense.js`. The classifier tokenizes the surrounding block, tags part of speech, and keeps the match only for a sound reading. Page text is never sent anywhere. Run `npm test` after changing the sense rules.
@@ -43,7 +53,7 @@ Ambiguous words such as `ring`, `click`, and `pop` are checked offline in `share
 2. Click **Load Temporary Add-on…**
 3. Select `manifest.json` in this folder
 4. Open the extension **Settings** (or popup → **Manage sites**) and add a site
-5. Visit an allowed page — sound words get icons; hover to hear them
+5. Visit an allowed page — sound words get icons; hover to hear them. Ship parts are highlighted; hover to see a 3D view
 6. Optional: open the popup to apply a page-wide visual filter
 
 Temporary add-ons are removed when Firefox restarts. Reload from the same debugging page after code changes.
@@ -61,12 +71,15 @@ Fireffect/
 │   ├── sound-sense.js         # Offline NLP: keep sound uses, skip object uses
 │   ├── currencies.js          # Currency codes, symbols, names, formatting
 │   ├── money-parser.js        # Finds amounts in text
-│   └── currency-rates.js      # Background exchange-rate fetch + cache
+│   ├── currency-rates.js      # Background exchange-rate fetch + cache
+│   ├── ship-parts.js          # Ship-part glossary and matching
+│   └── ship-meshes.js         # Offline procedural 3D ship geometry
 ├── options/
 │   ├── options.html           # Settings: sites + sound sources
 │   ├── options.css
 │   ├── options.js
-│   └── currency-options.js
+│   ├── currency-options.js
+│   └── ship-options.js
 ├── popup/
 │   ├── popup.html
 │   ├── popup.css
@@ -75,6 +88,8 @@ Fireffect/
 │   ├── sound-engine.js        # Playback (remote audio + Web Audio synth)
 │   ├── scanner.js             # Finds sound uses, marks them, plays on hover
 │   ├── money-scanner.js       # Adds converted amounts next to prices
+│   ├── ship-scanner.js        # Highlights ship parts and shows a hover preview
+│   ├── ship-viewer.js         # Offline WebGL 3D preview
 │   ├── content.js             # Visual effects + wiring
 │   └── content.css
 └── icons/

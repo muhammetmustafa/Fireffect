@@ -64,3 +64,20 @@
   margin-right: 0.3em;
   padding-left: 0.25em;
 }
+
+.fireffect-ship {
+  display: inline;
+  cursor: help;
+  color: inherit;
+  border-radius: 0.25em;
+  padding: 0 0.12em;
+  background: color-mix(in srgb, #2c7fb8 18%, transparent);
+  box-shadow: inset 0 -0.12em 0 color-mix(in srgb, #2c7fb8 55%, transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background 0.15s ease;
+}
+
+.fireffect-ship:hover {
+  background: color-mix(in srgb, #2c7fb8 32%, transparent);
+}

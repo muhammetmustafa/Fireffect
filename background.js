@@ -42,6 +42,10 @@ async function ensureContentScript(tabId) {
       "shared/currencies.js",
       "shared/money-parser.js",
       "content/money-scanner.js",
+      "shared/ship-parts.js",
+      "shared/ship-meshes.js",
+      "content/ship-viewer.js",
+      "content/ship-scanner.js",
     ],
   });
   await browser.scripting.insertCSS({
@@ -67,6 +71,11 @@ async function getCurrencySettings() {
   return FireffectCurrencies.normalizeSettings(result.currencySettings);
 }
 
+async function getShipPartSettings() {
+  const result = await browser.storage.local.get("shipPartSettings");
+  return FireffectShipParts.normalizeSettings(result.shipPartSettings);
+}
+
 /** Settings plus exchange rates; rates are not fetched while the feature is off. */
 async function getCurrencyConfig({ force = false } = {}) {
   const settings = await getCurrencySettings();
@@ -80,6 +89,16 @@ async function broadcastCurrencyUpdated() {
   for (const tab of tabs) {
     if (tab.id == null) continue;
     browser.tabs.sendMessage(tab.id, { type: "currency-updated" }).catch(() => {
+      // Tab does not have the content script injected.
+    });
+  }
+}
+
+async function broadcastShipPartsUpdated() {
+  const tabs = await browser.tabs.query({});
+  for (const tab of tabs) {
+    if (tab.id == null) continue;
+    browser.tabs.sendMessage(tab.id, { type: "ship-parts-updated" }).catch(() => {
       // Tab does not have the content script injected.
     });
   }
@@ -158,6 +177,10 @@ browser.storage.onChanged.addListener(async (changes, areaName) => {
 
   if (changes.currencySettings) {
     broadcastCurrencyUpdated();
+  }
+
+  if (changes.shipPartSettings) {
+    broadcastShipPartsUpdated();
   }
 
   if (changes.soundSources || changes.settings) {
@@ -264,6 +287,19 @@ browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (message.type === "get-currency-config") {
     getCurrencyConfig().then(sendResponse);
+    return true;
+  }
+
+  if (message.type === "get-ship-part-config") {
+    getShipPartSettings().then((settings) => sendResponse({ settings }));
+    return true;
+  }
+
+  if (message.type === "save-ship-part-settings") {
+    const shipPartSettings = FireffectShipParts.normalizeSettings(message.settings);
+    browser.storage.local.set({ shipPartSettings }).then(() => {
+      sendResponse({ ok: true, settings: shipPartSettings });
+    });
     return true;
   }
 

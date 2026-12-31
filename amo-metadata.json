@@ -1,7 +1,7 @@
 {
   "version": {
     "release_notes": {
-      "en-US": "Ring is no longer marked when it means a circular shape, such as a ring of blue radiance or a formed ring. The ring of a doorbell or phone still plays as a sound."
+      "en-US": "Ship parts such as foredeck and crow's nest are highlighted on allowed pages. Hover a match to see an offline 3D view of that part."
     }
   }
 }

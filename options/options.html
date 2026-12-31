@@ -11,7 +11,7 @@
       <header class="header">
         <h1 class="brand">Fireffect</h1>
         <p class="tagline">
-          Configure sound effects and currency conversion, and manage sites where Fireffect runs.
+          Configure sound effects, currency conversion, and ship part visualisation, and manage sites where Fireffect runs.
         </p>
       </header>
 
@@ -265,6 +265,40 @@
         </p>
       </section>
 
+      <section class="panel" aria-labelledby="ship-heading">
+        <h2 id="ship-heading" class="section-title">Ship part visualisation</h2>
+        <p class="section-subtitle">
+          Finds ship parts and sections on allowed sites, highlights them, and shows an offline 3D view on hover.
+        </p>
+
+        <label class="check-row" for="ship-enabled">
+          <input id="ship-enabled" type="checkbox" class="source-toggle" />
+          <span>Highlight ship parts on allowed sites</span>
+        </label>
+
+        <div class="test-bar">
+          <label class="field grow" for="ship-test">
+            <span class="label">Try it</span>
+            <input
+              id="ship-test"
+              type="text"
+              value="foredeck"
+              placeholder="foredeck, poop deck, crow's nest…"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+        </div>
+
+        <div class="ship-preview-wrap">
+          <canvas id="ship-preview-canvas" width="280" height="180"></canvas>
+        </div>
+        <p id="ship-preview" class="status" aria-live="polite"></p>
+        <p class="hint">
+          Matching and 3D models stay on this device. Words such as <code>foredeck</code>, <code>wheelhouse</code>, and <code>crow's nest</code> are marked; everyday senses like <code>take a bow</code> are left alone.
+        </p>
+      </section>
+
       <section class="panel" aria-labelledby="add-heading">
         <h2 id="add-heading" class="section-title">Add allowed site</h2>
 
@@ -312,7 +346,11 @@
     <script src="../content/sound-engine.js"></script>
     <script src="../shared/currencies.js"></script>
     <script src="../shared/money-parser.js"></script>
+    <script src="../shared/ship-parts.js"></script>
+    <script src="../shared/ship-meshes.js"></script>
+    <script src="../content/ship-viewer.js"></script>
     <script src="options.js"></script>
     <script src="currency-options.js"></script>
+    <script src="ship-options.js"></script>
   </body>
 </html>

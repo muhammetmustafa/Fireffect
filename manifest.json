@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Fireffect",
-  "version": "1.5.1",
-  "description": "On allowlisted sites, mark sound-effect words and play matching SFX on hover.",
+  "version": "1.6.0",
+  "description": "On allowlisted sites, mark sound-effect words, convert prices, and preview ship parts in 3D.",
   "browser_specific_settings": {
     "gecko": {
       "id": "fireffect@personal",
@@ -33,6 +33,7 @@
       "shared/sound-resolver.js",
       "shared/currencies.js",
       "shared/currency-rates.js",
+      "shared/ship-parts.js",
       "background.js"
     ]
   },
