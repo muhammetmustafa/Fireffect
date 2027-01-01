@@ -82,7 +82,7 @@
     if (SKIP_TAGS.has(el.tagName)) return true;
     if (el.classList?.contains(MARK_CLASS)) return true;
     if (el.isContentEditable) return true;
-    if (el.closest?.(`.${MARK_CLASS}, .fireffect-money, .fireffect-ship`)) return true;
+    if (el.closest?.(`.${MARK_CLASS}, .fireffect-money, .fireffect-ship, .fireffect-fn`)) return true;
     return false;
   }
 

@@ -11,7 +11,7 @@
       <header class="header">
         <h1 class="brand">Fireffect</h1>
         <p class="tagline">
-          Configure sound effects, currency conversion, and ship part visualisation, and manage sites where Fireffect runs.
+          Configure sound effects, currency conversion, ship part visualisation, and footnote popups, and manage sites where Fireffect runs.
         </p>
       </header>
 
@@ -299,6 +299,33 @@
         </p>
       </section>
 
+      <section class="panel" aria-labelledby="footnote-heading">
+        <h2 id="footnote-heading" class="section-title">Footnote finder</h2>
+        <p class="section-subtitle">
+          Finds numbered notes at the bottom of a page and shows them when you hover a matching reference such as [1].
+        </p>
+
+        <label class="check-row" for="footnote-enabled">
+          <input id="footnote-enabled" type="checkbox" class="source-toggle" />
+          <span>Show footnotes on hover on allowed sites</span>
+        </label>
+
+        <label class="field" for="footnote-test">
+          <span class="label">Try it</span>
+          <textarea
+            id="footnote-test"
+            rows="4"
+            spellcheck="false"
+          >The cliff walls hosted a menagerie of bizarre, twisted plants. [1]
+1. Instant Made In Abyss vibes</textarea>
+        </label>
+
+        <p id="footnote-preview" class="status" aria-live="polite"></p>
+        <p class="hint">
+          Matching stays on this device. References such as <code>[1]</code> are paired with notes like <code>1. …</code>, <code>[1] …</code>, or <code>【1】…</code>. A trailing <code>☜</code> is optional. Hover the reference to read the note without scrolling to the bottom.
+        </p>
+      </section>
+
       <section class="panel" aria-labelledby="add-heading">
         <h2 id="add-heading" class="section-title">Add allowed site</h2>
 
@@ -349,8 +376,10 @@
     <script src="../shared/ship-parts.js"></script>
     <script src="../shared/ship-meshes.js"></script>
     <script src="../content/ship-viewer.js"></script>
+    <script src="../shared/footnote-parser.js"></script>
     <script src="options.js"></script>
     <script src="currency-options.js"></script>
     <script src="ship-options.js"></script>
+    <script src="footnote-options.js"></script>
   </body>
 </html>

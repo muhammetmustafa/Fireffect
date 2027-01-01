@@ -46,6 +46,8 @@ async function ensureContentScript(tabId) {
       "shared/ship-meshes.js",
       "content/ship-viewer.js",
       "content/ship-scanner.js",
+      "shared/footnote-parser.js",
+      "content/footnote-scanner.js",
     ],
   });
   await browser.scripting.insertCSS({
@@ -76,6 +78,11 @@ async function getShipPartSettings() {
   return FireffectShipParts.normalizeSettings(result.shipPartSettings);
 }
 
+async function getFootnoteSettings() {
+  const result = await browser.storage.local.get("footnoteSettings");
+  return FireffectFootnotes.normalizeSettings(result.footnoteSettings);
+}
+
 /** Settings plus exchange rates; rates are not fetched while the feature is off. */
 async function getCurrencyConfig({ force = false } = {}) {
   const settings = await getCurrencySettings();
@@ -99,6 +106,16 @@ async function broadcastShipPartsUpdated() {
   for (const tab of tabs) {
     if (tab.id == null) continue;
     browser.tabs.sendMessage(tab.id, { type: "ship-parts-updated" }).catch(() => {
+      // Tab does not have the content script injected.
+    });
+  }
+}
+
+async function broadcastFootnotesUpdated() {
+  const tabs = await browser.tabs.query({});
+  for (const tab of tabs) {
+    if (tab.id == null) continue;
+    browser.tabs.sendMessage(tab.id, { type: "footnotes-updated" }).catch(() => {
       // Tab does not have the content script injected.
     });
   }
@@ -181,6 +198,10 @@ browser.storage.onChanged.addListener(async (changes, areaName) => {
 
   if (changes.shipPartSettings) {
     broadcastShipPartsUpdated();
+  }
+
+  if (changes.footnoteSettings) {
+    broadcastFootnotesUpdated();
   }
 
   if (changes.soundSources || changes.settings) {
@@ -292,6 +313,19 @@ browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (message.type === "get-ship-part-config") {
     getShipPartSettings().then((settings) => sendResponse({ settings }));
+    return true;
+  }
+
+  if (message.type === "get-footnote-config") {
+    getFootnoteSettings().then((settings) => sendResponse({ settings }));
+    return true;
+  }
+
+  if (message.type === "save-footnote-settings") {
+    const footnoteSettings = FireffectFootnotes.normalizeSettings(message.settings);
+    browser.storage.local.set({ footnoteSettings }).then(() => {
+      sendResponse({ ok: true, settings: footnoteSettings });
+    });
     return true;
   }
 

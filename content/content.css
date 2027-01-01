@@ -81,3 +81,21 @@
 .fireffect-ship:hover {
   background: color-mix(in srgb, #2c7fb8 32%, transparent);
 }
+
+.fireffect-fn {
+  display: inline;
+  cursor: help;
+  color: inherit;
+  border-radius: 0.2em;
+  padding: 0 0.08em;
+  background: color-mix(in srgb, #c4922a 20%, transparent);
+  box-shadow: inset 0 -0.1em 0 color-mix(in srgb, #c4922a 60%, transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.fireffect-fn:hover,
+.fireffect-fn:focus {
+  background: color-mix(in srgb, #c4922a 34%, transparent);
+  outline: none;
+}

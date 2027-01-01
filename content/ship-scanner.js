@@ -36,7 +36,7 @@
     if (el.id === "fireffect-ship-viewer-host") return true;
     if (el.classList?.contains(MARK_CLASS)) return true;
     if (el.isContentEditable) return true;
-    if (el.closest?.(`.${MARK_CLASS}, .fireffect-sfx, .fireffect-money, #fireffect-ship-viewer-host`)) {
+    if (el.closest?.(`.${MARK_CLASS}, .fireffect-sfx, .fireffect-money, .fireffect-fn, #fireffect-ship-viewer-host`)) {
       return true;
     }
     return false;

@@ -10,6 +10,7 @@ On allowed pages it:
 4. Plays a matching SFX when you hover the word (from configured sound sources)
 5. Finds prices (`1000usd`, `$1,234.56`, `1.234,56 €`, `¥3.5万`, `five hundred dollars`, `$10-20`, …) and shows them converted to your currency
 6. Finds ship parts and sections (`foredeck`, `poop deck`, `crow's nest`, …), highlights them, and shows an offline 3D view on hover
+7. Finds numbered footnotes (`[1]` in the text, `1. …` at the bottom) and shows the note in a popup on hover
 
 Addresses can be:
 
@@ -43,6 +44,14 @@ Pick this on or off in **Settings → Ship part visualisation**.
 - Everyday senses of ambiguous words (`take a bow`, `hold the door`, `the boom echoed`) are left unmarked. Distinctive nautical terms and phrases are marked.
 - Run `npm test` after changing the glossary or meshes.
 
+## Footnote finder
+
+Pick this on or off in **Settings → Footnote finder**.
+
+- The scanner looks for references such as `[1]`, `【1】`, or a superscript number, then pairs them with notes at the bottom of the page (`1. …`, `[1] …`, `Note 1: …`). A trailing `☜` is stripped when present, but it is not required.
+- Hover a highlighted reference to read the note in a popup. This is meant for novel pages where the original footnote links are missing or broken.
+- Page text is never sent anywhere. Run `npm test` after changing the matcher in `shared/footnote-parser.js`.
+
 ## Sound-word sense
 
 Ambiguous words such as `ring`, `click`, and `pop` are checked offline in `shared/sound-sense.js`. The classifier tokenizes the surrounding block, tags part of speech, and keeps the match only for a sound reading. Page text is never sent anywhere. Run `npm test` after changing the sense rules.
@@ -53,7 +62,7 @@ Ambiguous words such as `ring`, `click`, and `pop` are checked offline in `share
 2. Click **Load Temporary Add-on…**
 3. Select `manifest.json` in this folder
 4. Open the extension **Settings** (or popup → **Manage sites**) and add a site
-5. Visit an allowed page — sound words get icons; hover to hear them. Ship parts are highlighted; hover to see a 3D view
+5. Visit an allowed page — sound words get icons; hover to hear them. Ship parts are highlighted; hover to see a 3D view. Footnote references such as `[1]` show the matching note on hover
 6. Optional: open the popup to apply a page-wide visual filter
 
 Temporary add-ons are removed when Firefox restarts. Reload from the same debugging page after code changes.
@@ -73,13 +82,15 @@ Fireffect/
 │   ├── money-parser.js        # Finds amounts in text
 │   ├── currency-rates.js      # Background exchange-rate fetch + cache
 │   ├── ship-parts.js          # Ship-part glossary and matching
-│   └── ship-meshes.js         # Offline procedural 3D ship geometry
+│   ├── ship-meshes.js         # Offline procedural 3D ship geometry
+│   └── footnote-parser.js     # Footnote reference and note matching
 ├── options/
 │   ├── options.html           # Settings: sites + sound sources
 │   ├── options.css
 │   ├── options.js
 │   ├── currency-options.js
-│   └── ship-options.js
+│   ├── ship-options.js
+│   └── footnote-options.js
 ├── popup/
 │   ├── popup.html
 │   ├── popup.css
@@ -90,6 +101,7 @@ Fireffect/
 │   ├── money-scanner.js       # Adds converted amounts next to prices
 │   ├── ship-scanner.js        # Highlights ship parts and shows a hover preview
 │   ├── ship-viewer.js         # Offline WebGL 3D preview
+│   ├── footnote-scanner.js    # Pairs footnote references with notes and shows a hover popup
 │   ├── content.js             # Visual effects + wiring
 │   └── content.css
 └── icons/
