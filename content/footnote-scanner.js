@@ -262,9 +262,33 @@
     document.documentElement.appendChild(host);
   }
 
+  function pageTextStyle(anchor) {
+    const source = anchor.parentElement || anchor;
+    return getComputedStyle(source);
+  }
+
+  function applyPageTypography(anchor) {
+    const style = pageTextStyle(anchor);
+    const fontSize = style.fontSize || "16px";
+    bodyEl.style.fontFamily = style.fontFamily;
+    bodyEl.style.fontSize = fontSize;
+    bodyEl.style.fontWeight = style.fontWeight;
+    bodyEl.style.fontStyle = style.fontStyle;
+    bodyEl.style.fontVariant = style.fontVariant;
+    bodyEl.style.lineHeight = style.lineHeight;
+    bodyEl.style.letterSpacing = style.letterSpacing;
+    bodyEl.style.wordSpacing = style.wordSpacing;
+    bodyEl.style.textTransform = style.textTransform === "uppercase" ? "none" : style.textTransform;
+
+    const sizePx = Number.parseFloat(fontSize) || 16;
+    const maxWidth = Math.min(Math.max(sizePx * 28, 240), window.innerWidth - 16);
+    card.style.maxWidth = `${Math.round(maxWidth)}px`;
+    card.style.width = "max-content";
+  }
+
   function place(anchor) {
     const rect = anchor.getBoundingClientRect();
-    const width = Math.min(352, window.innerWidth - 16);
+    const width = Math.min(card.offsetWidth || 352, window.innerWidth - 16);
     const height = card.offsetHeight || 72;
     let left = rect.left + rect.width / 2 - width / 2;
     let top = rect.bottom + 8;
@@ -284,6 +308,7 @@
     activeAnchor = anchor;
     labelEl.textContent = `Footnote ${id}`;
     bodyEl.textContent = note.body;
+    applyPageTypography(anchor);
     card.classList.add("visible");
     place(anchor);
   }

@@ -1,7 +1,7 @@
 {
   "version": {
     "release_notes": {
-      "en-US": "Footnote finder: hover a numbered reference such as [1] to read the matching note, even when the original footnote links are broken."
+      "en-US": "Footnote popups now use the same font, size, and text styling as the surrounding page."
     }
   }
 }

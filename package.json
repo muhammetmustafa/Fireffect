@@ -1,6 +1,6 @@
 {
   "name": "fireffect",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "private": true,
   "description": "Firefox extension — sound-effect words on allowlisted sites",
   "scripts": {
