@@ -360,10 +360,20 @@
       unwrapAll();
       const blocks = collectBlocks(document.body);
       const lineTexts = [];
-      for (const block of blocks) lineTexts.push(...blockLines(block));
+      const lineBlocks = [];
+      for (const block of blocks) {
+        for (const line of blockLines(block)) {
+          lineTexts.push(line);
+          lineBlocks.push(block);
+        }
+      }
       const analysis = finder.analyzePage(lineTexts.length ? lineTexts : blocks.map(blockText));
       notes = analysis.notes || {};
       const definitionBlocks = new Set(blocks.filter((block) => isDefinitionOnlyBlock(block, finder)));
+      for (const index of analysis.definitionBlocks || []) {
+        const block = lineBlocks[index];
+        if (block) definitionBlocks.add(block);
+      }
 
       if (!Object.keys(notes).length) return;
 

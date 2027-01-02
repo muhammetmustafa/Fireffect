@@ -1,7 +1,7 @@
 {
   "version": {
     "release_notes": {
-      "en-US": "Footnote popups now use the same font, size, and text styling as the surrounding page."
+      "en-US": "Footnote popups now include notes that continue onto the following paragraph."
     }
   }
 }

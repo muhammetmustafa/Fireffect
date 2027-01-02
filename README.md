@@ -48,7 +48,7 @@ Pick this on or off in **Settings → Ship part visualisation**.
 
 Pick this on or off in **Settings → Footnote finder**.
 
-- The scanner looks for references such as `[1]`, `【1】`, or a superscript number, then pairs them with notes at the bottom of the page (`1. …`, `[1] …`, `Note 1: …`). A trailing `☜` is stripped when present, but it is not required.
+- The scanner looks for references such as `[1]`, `【1】`, or a superscript number, then pairs them with notes at the bottom of the page (`1. …`, `[1] …`, `Note 1: …`). A note can continue across the following paragraphs until the backlink. A trailing `☜` is stripped when present, but it is not required.
 - Hover a highlighted reference to read the note in a popup. The popup text uses the same font, size, and styling as the surrounding page. This is meant for novel pages where the original footnote links are missing or broken.
 - Page text is never sent anywhere. Run `npm test` after changing the matcher in `shared/footnote-parser.js`.
 

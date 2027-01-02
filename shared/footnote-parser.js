@@ -64,6 +64,68 @@
       .trim();
   }
 
+  function looksLikeQuote(text) {
+    return /^["“«「『]/.test(String(text || "").trim());
+  }
+
+  function continuationLookahead(texts, startIndex) {
+    let sawQuote = false;
+    for (let j = startIndex + 1; j < texts.length && j <= startIndex + 8; j++) {
+      const text = String(texts[j] || "").trim();
+      if (!text) continue;
+      if (parseDefinition(text)) return { foundBacklink: false, sawQuote };
+      if (looksLikeQuote(text)) sawQuote = true;
+      if (BACKLINK.test(text)) return { foundBacklink: true, sawQuote };
+    }
+    return { foundBacklink: false, sawQuote };
+  }
+
+  function shouldTakeContinuation(text, lookahead) {
+    const trimmed = String(text || "").trim();
+    if (!trimmed || parseDefinition(trimmed)) return false;
+    if (BACKLINK.test(trimmed) || looksLikeQuote(trimmed)) return true;
+    if (findReferences(trimmed).length) return false;
+    return lookahead.foundBacklink;
+  }
+
+  function attachContinuations(texts, def) {
+    const startIndex = def.blockIndex;
+    if (def.hasBacklink) {
+      return { ...def, extraIndexes: [] };
+    }
+
+    const lookahead = continuationLookahead(texts, startIndex);
+    if (!lookahead.foundBacklink && !lookahead.sawQuote) {
+      return { ...def, extraIndexes: [] };
+    }
+
+    const parts = [def.body];
+    const extraIndexes = [];
+    let hasBacklink = false;
+
+    for (let j = startIndex + 1; j < texts.length; j++) {
+      const raw = String(texts[j] || "");
+      if (!raw.trim()) continue;
+      if (!shouldTakeContinuation(raw, lookahead)) break;
+      extraIndexes.push(j);
+      const piece = cleanNoteBody(raw);
+      if (piece) parts.push(piece);
+      if (BACKLINK.test(raw)) {
+        hasBacklink = true;
+        break;
+      }
+      if (extraIndexes.length >= 8) break;
+    }
+
+    if (!extraIndexes.length) return { ...def, extraIndexes: [] };
+    return {
+      ...def,
+      body: parts.filter(Boolean).join("\n"),
+      hasBacklink: def.hasBacklink || hasBacklink,
+      extraIndexes,
+    };
+  }
+
   function parseDefinition(text) {
     const source = String(text || "");
     if (!source.trim()) return null;
@@ -202,16 +264,20 @@
     }
 
     const notes = {};
+    const definitionBlocks = new Set();
     for (const def of candidateDefs) {
       if (!shouldAcceptDefinition(def, firstRefIndex, trailingBlocks)) continue;
+      const expanded = attachContinuations(texts, def);
       const prev = notes[def.id];
-      if (!prev || definitionScore(def) >= definitionScore(prev)) {
+      if (!prev || definitionScore(expanded) >= definitionScore(prev)) {
         notes[def.id] = {
-          id: def.id,
-          body: def.body,
-          blockIndex: def.blockIndex,
-          style: def.style,
+          id: expanded.id,
+          body: expanded.body,
+          blockIndex: expanded.blockIndex,
+          style: expanded.style,
         };
+        definitionBlocks.add(expanded.blockIndex);
+        for (const index of expanded.extraIndexes) definitionBlocks.add(index);
       }
     }
 
@@ -219,7 +285,7 @@
     // can still pair them with superscript references.
     return {
       notes,
-      definitionBlocks: Object.values(notes).map((note) => note.blockIndex),
+      definitionBlocks: [...definitionBlocks],
     };
   }
 

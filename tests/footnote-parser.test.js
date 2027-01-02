@@ -88,3 +88,31 @@ test("trailing numbered notes stay available for superscript references", () => 
   ]);
   assert.equal(notes["1"].body, "Instant Made In Abyss vibes");
 });
+
+test("multi-paragraph notes keep the quoted continuation through the backlink", () => {
+  const page = [
+    "Fake liquor kills. Li Fan sighed softly, then fell into thought.[1]",
+    "Had the Myriad Immortals Alliance silenced him to prevent a leak?",
+    "1. This phrase originated from real incidents of methanol poisoning from bootleg liquor. In colloquial use, it has become a lighthearted, self-deprecating way to say:",
+    '"I did something really foolish—I must have been out of my mind." ☜',
+    "Chapter 476: Heavenly Providence Obscures Mans Providence",
+    "Comments",
+  ];
+  const { notes, definitionBlocks } = analyzePage(page);
+  assert.equal(
+    notes["1"].body,
+    'This phrase originated from real incidents of methanol poisoning from bootleg liquor. In colloquial use, it has become a lighthearted, self-deprecating way to say:\n"I did something really foolish—I must have been out of my mind."'
+  );
+  assert.deepEqual(definitionBlocks, [2, 3]);
+});
+
+test("a one-line note does not swallow the following paragraph", () => {
+  const { notes, definitionBlocks } = analyzePage([
+    "The cliff walls hosted twisted plants. [1]",
+    "1. Instant Made In Abyss vibes",
+    "Previous chapter",
+    "Next chapter",
+  ]);
+  assert.equal(notes["1"].body, "Instant Made In Abyss vibes");
+  assert.deepEqual(definitionBlocks, [1]);
+});
